@@ -9,7 +9,7 @@
 |---|---|
 | 動かし方 | このページ |
 | 決めたこと、試したこと、失敗と直し方、調査結果 | [docs/制作記録.md](docs/制作記録.md) |
-| 別の題材で同じことをする手順（Claude用スキル） | [realistic-city-cg](../../../../../.claude/skills/realistic-city-cg/SKILL.md) / [blender-making-of-reel](../../../../../.claude/skills/blender-making-of-reel/SKILL.md) |
+| 別の題材で同じことをする手順（Claude用スキル） | [realistic-city-cg](../../.claude/skills/realistic-city-cg/SKILL.md) / [blender-making-of-reel](../../.claude/skills/blender-making-of-reel/SKILL.md) |
 
 ## 必要なもの
 
@@ -60,7 +60,7 @@ caffeinate -i scripts/render_reel.sh climb    # 道路を通って塔をのぼ�
 
 ```bash
 "$B" --background --factory-startup --python scripts/rigview.py -- --no-save --cut=night --climb --range=1-0 --out="$PWD/data/rig_climb" --rig=584-852
-python3 ../../../../../.claude/skills/blender-making-of-reel/scripts/check_frames.py data/reel_road 1 910 --cut=49 --seam=566 --loop
+python3 ../../.claude/skills/blender-making-of-reel/scripts/check_frames.py data/reel_road 1 910 --cut=49 --seam=566 --loop
 python3 scripts/captions.py data/reel_road /tmp/reel.mp4 --cut=night --climb
 python3 scripts/sfx_soft.py /tmp/sfx.wav
 ffmpeg -i /tmp/sfx.wav -af "loudnorm=I=-14:TP=-1.5:LRA=14" -ar 48000 /tmp/sfx_n.wav

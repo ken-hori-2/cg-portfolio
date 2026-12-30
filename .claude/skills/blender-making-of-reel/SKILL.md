@@ -5,7 +5,7 @@ description: BlenderのCGが「何もない所から組み上がって完成す�
 
 # Blender 制作過程リールの作り方
 
-参照実装: `test/practice/background/claude_desktop/tokyo_tower/`（リポジトリのルートから）。
+参照実装: `works/tokyo-tower/`（リポジトリのルートから）。
 新しい題材では、まずこのスクリプト群を写して数値と対象を差し替えるのが早い。
 
 ## 全体の考え方

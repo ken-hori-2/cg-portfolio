@@ -5,7 +5,7 @@ description: 実在の街や建物をBlenderで本物らしい3DCGにする手�
 
 # 実在の街を本物らしいCGにする
 
-参照実装: `test/practice/background/claude_desktop/tokyo_tower/`（リポジトリのルートから）。
+参照実装: `works/tokyo-tower/`（リポジトリのルートから）。
 塔・街・夜景・道路が別々のスクリプトに分かれているので、必要な部分だけ写して使える。
 
 ## 考え方

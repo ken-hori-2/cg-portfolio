@@ -1,24 +1,33 @@
 # CG Portfolio
 
-3D CG のレンダー作品をまとめたリポジトリです。
+Blender で制作した 3D CG 作品をまとめたリポジトリです。
 
-## RX-105 Ξ Gundam
+## 作品
 
-![RX-105 Ξ Gundam — final render](rx-105-xi-gundam.png)
+### [Tokyo Tower](works/tokyo-tower/README.md)
 
-### Animation
+公開データ（PLATEAU・OpenStreetMap・国土地理院）から東京タワーと実在の街を組み立て、
+何もない画面から夜景になるまでを縦動画にしたプロジェクト。Blender × Claude で制作。
 
-[rx-105-xi-gundam.mov](rx-105-xi-gundam.mov)（ターミナル／ブラウザから再生・ダウンロードできます）
+[![Tokyo Tower — 組み立てから夜景まで](works/tokyo-tower/docs/images/reel_flow.jpg)](works/tokyo-tower/README.md)
 
-## Tokyo Tower — 実在の街ごと3DCGに
+[作り方とスクリプト](works/tokyo-tower/README.md) ・ [制作記録](works/tokyo-tower/docs/制作記録.md)
 
-公開データ（PLATEAU・OpenStreetMap・国土地理院）から東京タワーと周辺の街を組み立て、
-何もない画面から夜景になるまでを縦動画にしたプロジェクトです。Blender × Claude で制作しています。
+### [RX-105 Ξ Gundam](works/rx-105-xi-gundam/README.md)
 
-![Tokyo Tower — 組み立てから夜景まで](test/practice/background/claude_desktop/tokyo_tower/docs/images/reel_flow.jpg)
+<a href="works/rx-105-xi-gundam/README.md"><img src="works/rx-105-xi-gundam/rx-105-xi-gundam-latest.png" alt="RX-105 Ξ Gundam" width="360"></a>
 
-- [作り方とスクリプト](test/practice/background/claude_desktop/tokyo_tower/README.md)
-- [制作記録（決めたこと・調査・失敗と直し方）](test/practice/background/claude_desktop/tokyo_tower/docs/制作記録.md)
-- [同じ手順を別の題材で使うための Claude 用スキル](.claude/skills/README.md)
+[作品ページ](works/rx-105-xi-gundam/README.md) ・ [アニメーション（mov）](works/rx-105-xi-gundam/rx-105-xi-gundam.mov)
 
-出典：国土交通省 PLATEAU、国土地理院 標高タイルを加工して作成 / © OpenStreetMap contributors (ODbL)
+## フォルダ構成
+
+| 場所 | 中身 |
+|---|---|
+| [`works/`](works) | 作品ごとのフォルダ。それぞれの `README.md` に説明 |
+| [`.claude/skills/`](.claude/skills/README.md) | 同じ作り方を別の題材で使うための Claude Code 用スキル |
+
+動画（`.mov`）は Git LFS で管理しています。
+
+## 出典
+
+Tokyo Tower：国土交通省 PLATEAU、国土地理院 標高タイルを加工して作成 / © OpenStreetMap contributors (ODbL)
