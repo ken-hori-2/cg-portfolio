@@ -62,9 +62,9 @@ caffeinate -i scripts/render_reel.sh climb    # 道路を通って塔をのぼ�
 "$B" --background --factory-startup --python scripts/rigview.py -- --no-save --cut=night --climb --range=1-0 --out="$PWD/data/rig_climb" --rig=584-852
 python3 ../../.claude/skills/blender-making-of-reel/scripts/check_frames.py data/reel_road 1 910 --cut=49 --seam=566 --loop
 python3 scripts/captions.py data/reel_road /tmp/reel.mp4 --cut=night --climb
-python3 scripts/sfx_soft.py /tmp/sfx.wav
-ffmpeg -i /tmp/sfx.wav -af "loudnorm=I=-14:TP=-1.5:LRA=14" -ar 48000 /tmp/sfx_n.wav
-ffmpeg -n -i /tmp/reel.mp4 -i /tmp/sfx_n.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -shortest renders/reel_road_v001.mp4
+scripts/mix_audio.sh /tmp/sound.wav      # BGM＋効果音。効果音だけにするなら sfx_soft.py を使い、同じ loudnorm をかける
+# 1.5倍速版: scripts/mix_audio.sh /tmp/fast.wav --x1.5 --hold=1 の後、python3 scripts/speed_up.py <完成動画> /tmp/fast.wav <出力.mp4> 1
+ffmpeg -n -i /tmp/reel.mp4 -i /tmp/sound.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -shortest renders/reel_road_v001.mp4
 ```
 
 低画質で動きだけ見る時は、`timelapse.py` に `--size=360x640 --samples=6 --step=3` を渡す。
@@ -88,6 +88,10 @@ ffmpeg -n -i /tmp/reel.mp4 -i /tmp/sfx_n.wav -map 0:v -map 1:a -c:v copy -c:a aa
 | `rigview.py` | 小窓用の、カメラを外から見た映像 |
 | `captions.py` | 字幕、ロゴ、進行バー、小窓、巻き戻し |
 | `sfx_soft.py`（現行） `sfx.py`（初版） | 効果音の合成 |
+| `bgm.py` | チルハウス調のオリジナルBGMの合成 |
+| `mix_audio.sh` | BGMと効果音を作って重ねる |
+| `speed_up.py` | 完成動画を1.5倍速（36コマ/秒）にし、最後だけ減速して延ばす |
+| `cover.py` | リールの表紙（2案） |
 | `render_reel.sh` | 本番の書き出し |
 
 主な切り替え: `--cut=night`（夜まで）、`--climb`（道路と塔をのぼる場面）、`--plain-street` / `--plain-finish`（近景の作り込みを外して比べる）。

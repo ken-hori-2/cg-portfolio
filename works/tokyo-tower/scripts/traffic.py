@@ -26,7 +26,7 @@ class Traffic:
             i = len(ways); ways.append((P, t.get("oneway") == "yes", k))
             for j, q in enumerate(P): ends.setdefault((round(q[0]), round(q[1])), []).append((i, j))
         road = [o for o in bpy.data.objects if o.name.startswith("ROAD_asphalt")]; bvh = build.bvh_of(road); rnd = random.Random(9)
-        self.cars = []
+        self.cars, self.stuck = [], []                      # stuck = 道の続きがなく走れない車。残すと交差点で他の車と重なるので、街が動き出したら外す
         for o1, o2, P, i, off, fwd, w in props.CARS:
             Q = P[i:] if fwd else P[i::-1]; path = list(Q) if len(Q) > 1 else [P[i], (P[i][0] + .01, P[i][1])]; L = (len(path) - 1) * 4; used = set(); ok = True
             while L < need:                               # 道の終わりに来たら、一番まっすぐな続きの道へ
@@ -46,7 +46,7 @@ class Traffic:
                 path += add; L += len(add) * STEP
             p = np.array(path); d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; keep = np.r_[True, np.diff(d) > .02]; p, d = p[keep], d[keep]
             g = np.arange(0, min(d[-1], need), STEP)
-            if len(g) < 3: continue
+            if len(g) < 3: self.stuck.append((o1, o2)); continue
             p = np.column_stack([np.interp(g, d, p[:, c]) for c in (0, 1)])
             m = np.ones(5) / 5; q = np.column_stack([np.convolve(np.pad(p[:, c], 2, mode="edge"), m, "valid") for c in (0, 1)]); q[0] = p[0]     # 曲がり角を丸める
             tan = np.gradient(q, axis=0); tan /= np.maximum(np.hypot(*tan.T), 1e-6)[:, None]; side = off if fwd else -off
@@ -58,7 +58,7 @@ class Traffic:
         self.thin(); self.beacons()
         t = bpy.data.materials["CAR_tail"].node_tree; self.tail = next(n.inputs[0] for n in t.nodes if n.type == 'MATH' and n.operation == 'MULTIPLY' and not n.inputs[0].is_linked and abs(n.inputs[0].default_value - 11) < .01)
 
-    def thin(self, x0=-60, x1=130, y0=-430, y1=-60):
+    def thin(self, x0=-60, x1=160, y0=-430, y1=-45):
         """カメラが通る道の近くで、他の車と重なる車を外す（外すのは、飛び込みで画面が大きく動く間）。"""
         self.off = set(); rec = []
         for f in range(self.start + 40, self.start + 215, 2):
@@ -112,5 +112,6 @@ class Traffic:
             if gone: continue
             loc = (np.interp(s, g, x), np.interp(s, g, y), np.interp(s, g, z)); r = np.interp(s, g, ang) + math.pi
             for o in (o1, o2): o.location = loc; o.rotation_euler.z = r
+        for q in self.stuck: q[0].hide_render = q[1].hide_render = u > self.start + 36
         on = f < self.cut or f > self.start; self.red.hide_render = not on
         self.em.inputs[1].default_value = 9 * (.08 + .92 * (.5 - .5 * math.cos(2 * math.pi * u / 36)) ** 2) * min(1, max(0, (u - self.start) / 24))
