@@ -1,3 +1,4 @@
+# 許可したものだけを入れる方式。新しく公開するものは、下に1つずつ足す
 /*
 !.gitattributes
 !.gitignore
@@ -5,3 +6,31 @@
 !rx-105-xi-gundam.mov
 !rx-105-xi-gundam.png
 !rx-105-xi-gundam-latest.png
+
+# Claude Code のスキル
+!/.claude/
+/.claude/*
+!/.claude/skills/
+
+# 東京タワー（スクリプトと文書だけ。街のデータ・有料素材・.blend・動画は入れない）
+!/test/
+/test/*
+!/test/practice/
+/test/practice/*
+!/test/practice/background/
+/test/practice/background/*
+!/test/practice/background/claude_desktop/
+/test/practice/background/claude_desktop/*
+!/test/practice/background/claude_desktop/tokyo_tower/
+/test/practice/background/claude_desktop/tokyo_tower/*
+!/test/practice/background/claude_desktop/tokyo_tower/.gitignore
+!/test/practice/background/claude_desktop/tokyo_tower/README.md
+!/test/practice/background/claude_desktop/tokyo_tower/docs/
+!/test/practice/background/claude_desktop/tokyo_tower/scripts/
+
+# どこにあっても入れない
+.DS_Store
+__pycache__/
+*.pyc
+*.blend
+*.blend1
