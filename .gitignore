@@ -1,7 +1,30 @@
+# 許可したものだけを入れる方式。新しい作品は works/ に置き、下に足す
 /*
-!.gitattributes
-!.gitignore
-!README.md
-!rx-105-xi-gundam.mov
-!rx-105-xi-gundam.png
-!rx-105-xi-gundam-latest.png
+!/.gitattributes
+!/.gitignore
+!/README.md
+
+# Claude Code のスキル
+!/.claude/
+/.claude/*
+!/.claude/skills/
+
+# 作品
+!/works/
+/works/*
+!/works/rx-105-xi-gundam/
+
+# 東京タワー（スクリプトと文書だけ。街のデータ・有料素材・.blend・動画は入れない）
+!/works/tokyo-tower/
+/works/tokyo-tower/*
+!/works/tokyo-tower/.gitignore
+!/works/tokyo-tower/README.md
+!/works/tokyo-tower/docs/
+!/works/tokyo-tower/scripts/
+
+# どこにあっても入れない
+.DS_Store
+__pycache__/
+*.pyc
+*.blend
+*.blend1

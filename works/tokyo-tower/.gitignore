@@ -1,0 +1,5 @@
+data/
+*.blend1
+# DTG(有料素材)は再配布禁止。素材ファイルも、素材を含む.blendもGitに入れない
+assets/dtg/
+blender/*.blend
