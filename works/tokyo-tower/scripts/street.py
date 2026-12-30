@@ -305,7 +305,8 @@ class Street:
         poles = [p for p in bpy.data.objects if p.type == 'MESH' and "DT_Light_Pole.001" in p.data.name]; base = c[:, 0, :2].copy(); assert len(poles) == big.sum(), (len(poles), big.sum())
         me = poles[0].data; X = np.median([v.co.x for v in me.vertices if v.co.z < .4])
         for i, p in zip(np.nonzero(big)[0], poles): a = p.rotation_euler.z; base[i] = p.location.x + math.cos(a) * X * p.scale.x, p.location.y + math.sin(a) * X * p.scale.x
-        inb = (base[:, 0] > BOX[0]) & (base[:, 0] < BOX[1]) & (base[:, 1] > BOX[2]) & (base[:, 1] < BOX[3]); bad = np.zeros(len(base), bool); bad[inb] = self.covered(base[inb], grow=.05); self.gone = bad
+        inb = (base[:, 0] > BOX[0]) & (base[:, 0] < BOX[1]) & (base[:, 1] > BOX[2]) & (base[:, 1] < BOX[3]); bad = np.zeros(len(base), bool); bad[inb] = self.covered(base[inb], grow=.05); self.gone = bad.copy()
+        hit = big & (np.hypot(*(base - (40.2, -290.2)).T) < 3); assert hit.sum() == 1, hit.sum(); bad |= hit           # 669コマ目でカメラが柱をすり抜け、画面を覆う1本。車に当たる光は残す
         new[bad] = c[bad]                                              # 車道の中に立つ街灯は、灯りを縮めて消す
         for i, p in zip(np.nonzero(big)[0], poles): p.hide_render = bool(bad[i])
         lp = bpy.data.objects["LAMP_post"]; pv = np.array([v.co[:] for v in lp.data.vertices]).reshape(-1, 8, 3); b2 = bad[~big]; assert len(pv) == len(b2); pv[b2] = pv[b2].mean(1, keepdims=True); lp.data.vertices.foreach_set("co", pv.astype(np.float32).ravel()); lp.data.update()

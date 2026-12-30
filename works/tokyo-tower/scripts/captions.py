@@ -153,16 +153,17 @@ def top_alpha(f, rew):
 RIG = ROOT + "/data/rig_climb"                           # rigview.py が書き出した、外から見た撮影の様子
 CAM_H = json.load(open(RIG + "/height.json")) if "--climb" in sys.argv and os.path.exists(RIG + "/height.json") else {}
 PIP = F(MONO, 19)
+ELEV = 19                                              # 塔の足元の標高(m)。小窓は標高で出す（道路は塔より低いので、塔の足元からの高さだと負になる）
 
 
 def inset(im, f, rew):
-    """塔に寄っている間だけ、左上の小窓でカメラの軌道を見せる。高さは実際のカメラの値。"""
+    """塔に寄っている間だけ、左上の小窓でカメラの軌道を見せる。標高は実際のカメラの値。"""
     a = 0 if rew or str(f) not in CAM_H else max(0, min(1, (f - 586) / 8, (850 - f) / 8))
     if a <= 0: return
     w, h, x, y = (round(v * K) for v in (368, 460, 60, 204)); a = a * a * (3 - 2 * a)
     p = Image.open(f"{RIG}/{f:04d}.png").convert("RGBA").resize((w, h), Image.LANCZOS); d = ImageDraw.Draw(p); q = round(13 * K)
     d.rectangle([0, 0, w, round(40 * K)], fill=(16, 17, 19, 255)); d.rectangle([0, 0, w - 1, h - 1], outline=(225, 225, 225, 255), width=max(1, round(2 * K)))
-    d.text((q, 27 * K), "CAMERA PATH", font=PIP, fill=(245, 245, 245), anchor="ls"); d.text((w - q, 27 * K), f"H {CAM_H[str(f)]:>3} M", font=PIP, fill=GREEN, anchor="rs")
+    d.text((q, 27 * K), "CAMERA PATH", font=PIP, fill=(245, 245, 245), anchor="ls"); d.text((w - q, 27 * K), f"ALT {CAM_H[str(f)] + ELEV:>3} M", font=PIP, fill=GREEN, anchor="rs")
     im.alpha_composite(fit(p, a), (x, y))
 
 
