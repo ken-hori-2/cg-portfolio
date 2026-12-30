@@ -2,17 +2,19 @@
 
 120BPM = 1拍12コマ、1小節2秒。巻き戻しの後（3.25秒）を1小節目の頭にすると、
 4小節目=建物、11小節目=道路へ出る所、17小節目=最後の夜景、と場面の変わり目に小節の頭が来る。
-usage: bgm.py <出力.wav>
+usage: bgm.py <出力.wav> [--x1.5] [--hold=秒]   --x1.5 = 1.5倍速の映像用。テンポは120BPMのまま、小節を選んで短く組み直す
 """
 import sys, wave
 import numpy as np
 
-SR, DUR, T0, BEAT = 48000, 940 / 24, 3.25, .5
+FAST = "--x1.5" in sys.argv; SPD = 1.5 if FAST else 1; HOLD = next((float(a[7:]) for a in sys.argv if a.startswith("--hold=")), 0)       # HOLD = 最後を延ばす秒
+SR, DUR, T0, BEAT = 48000, 940 / 24 / SPD + HOLD, 37.25 / 1.5 - 22 if FAST else 3.25, .5       # 1.5倍速: 最後の夜景と、その4小節前の道路に小節の頭が来る
+POS = {b: i for i, b in enumerate((1, 3, 4, 5, 6, 7, 10, 11, 12, 15, 16, 17) if FAST else range(18))}       # 元の小節 -> 並べる位置
 S16 = BEAT / 4; n = round(SR * DUR); rng = np.random.default_rng(11)
 bus = {k: np.zeros((n, 2)) for k in ("chord", "bass", "drum", "lead", "bed")}; send = np.zeros((n, 2))
 T = lambda d: np.arange(round(d * SR)) / SR
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
-BAR = lambda b, s=0: T0 + b * 4 * BEAT + s * S16 + (.014 if s % 2 else 0)            # 裏の16分だけ少し遅らせて跳ねさせる
+BAR = lambda b, s=0: T0 + POS[b] * 4 * BEAT + s * S16 + (.014 if s % 2 else 0)            # 裏の16分だけ少し遅らせて跳ねさせる
 # 低音, 和音（親指ピアノの5音音階とぶつからない、レの長調の中の和音）
 GM, FM, BM, EM, AS, DM = (43, (59, 62, 66, 69)), (42, (57, 61, 64, 69)), (47, (57, 62, 66, 73)), (40, (55, 59, 62, 66)), (45, (55, 59, 62, 66)), (38, (54, 57, 61, 64))
 CH = lambda b: DM if b == 17 else AS if b == 16 else (GM, FM, BM, EM)[(b - 11) % 4]
@@ -51,11 +53,11 @@ CLAP = noise(.22, 700, 2600); CLAP *= np.exp(-T(.22) / .055) * np.minimum(T(.22)
 SHAKE = noise(.09, 5200, 11000) * np.hanning(round(.09 * SR)); K = kick(); kicks = []
 tv = np.arange(n) / SR
 # 冒頭: 完成形。和音をひとつ置き、巻き戻しで吸い込まれる
-r = rhodes((38, 50, *DM[1]), 1.9, .35); put("chord", r, 0, .9, rev=.5); rv = rhodes(EM[1], 1.0, .3)[::-1]; put("chord", rv, T0 - len(rv) / SR, .5, rev=.4)
+r = rhodes((38, 50, *DM[1]), 1.9, .35); put("chord", r, 0, .9, rev=.5); rv = rhodes(EM[1], 1.0, .3)[::-1]; put("chord", rv, 3.25 / SPD - len(rv) / SR, .5, rev=.4)
 put("bed", noise(DUR, 900, 6000), 0, .010); put("bed", (rng.random(n) > .99994) * rng.uniform(-1, 1, n), 0, .05)          # レコードの針のような、ごく小さなざらつき
 STAB, STAB2 = ((0, .30), (3, .18), (6, .30), (10, .22), (13, .30)), ((0, .30), (3, .18), (7, .30), (10, .40))
 BASS = ((0, .20, 0), (3, .16, 0), (6, .28, 0), (10, .16, 12), (11, .12, 0), (14, .20, 7))
-for b in range(18):
+for b in POS:
     root, c = CH(b); full = 4 <= b <= 9 or 11 <= b <= 15; last = b == 17
     # 和音: 組み立ての間は伸ばし、街が建つ所から刻む
     if last: put("chord", rhodes((*c, 69), DUR - BAR(b), .5), BAR(b), 1.0, rev=.6); put("bass", bassn(root, 1.6) * np.exp(-T(1.65) / .8), BAR(b), .7); continue
@@ -83,13 +85,14 @@ for b in range(18):
     if b == 11: put("drum", noise(1.6, 3000, 9000) * np.exp(-T(1.6) / .45), BAR(b), .12, 0, .5)
 # 旋律: 道路に出てから塔をのぼりきるまで。最後の小節は冒頭の4音（効果音側）に渡す
 PH = (((0, 78), (3, 81), (6, 83), (10, 81), (14, 78)), ((2, 76), (6, 78), (10, 76), (13, 73)), ((0, 74), (3, 78), (6, 81), (11, 83)), ((2, 81), (6, 78), (10, 76), (14, 74)), ((0, 78), (3, 81), (6, 83), (9, 86), (12, 88), (14, 90)))
-for b in range(11, 16):
+for b in (x for x in POS if 11 <= x <= 15):
     for s, m in PH[b - 11]:
         for j, g in enumerate((.30, .15, .08)): put("lead", pluck(m), BAR(b, s) + j * 3 * S16, g, (.0, -.55, .55)[j], .35)       # 付点8分のこだま
 duck = np.ones(n)
 for t, g in kicks:
     i = round(t * SR); m = min(round(.36 * SR), n - i); u = np.arange(m) / SR; duck[i:i + m] = np.minimum(duck[i:i + m], 1 - .62 * g * np.exp(-(u / .15) ** 2))
 dark = band(bus["chord"], 60, 750); X = [0, 3.2, 3.3, 11.2, 19.2, 23.2, 25.1, 25.3, 31.2, 35.2, 35.4, 37.2, DUR]; Y = [.45, .1, .12, .45, .75, .35, .9, .65, .7, 1, .55, .7, .5]          # 場面に合わせて音色を開け閉めする
+if FAST: X = [0, 2.1, 2.2, 6.8, 10.8, 14.8, 16.7, 16.85, 20.8, 22.8, 23.0, 24.8, DUR]
 o = np.interp(tv, X, Y)[:, None]; bus["chord"] = bus["chord"] * o + dark * (1 - o)
 L_ = round(2.2 * SR); tt = np.arange(L_) / SR; wet = np.zeros((n, 2))
 for c in (0, 1):

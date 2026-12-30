@@ -63,6 +63,7 @@ caffeinate -i scripts/render_reel.sh climb    # 道路を通って塔をのぼ�
 python3 ../../.claude/skills/blender-making-of-reel/scripts/check_frames.py data/reel_road 1 910 --cut=49 --seam=566 --loop
 python3 scripts/captions.py data/reel_road /tmp/reel.mp4 --cut=night --climb
 scripts/mix_audio.sh /tmp/sound.wav      # BGM＋効果音。効果音だけにするなら sfx_soft.py を使い、同じ loudnorm をかける
+# 1.5倍速版: scripts/mix_audio.sh /tmp/fast.wav --x1.5 --hold=1 の後、python3 scripts/speed_up.py <完成動画> /tmp/fast.wav <出力.mp4> 1
 ffmpeg -n -i /tmp/reel.mp4 -i /tmp/sound.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -shortest renders/reel_road_v001.mp4
 ```
 
@@ -89,6 +90,7 @@ ffmpeg -n -i /tmp/reel.mp4 -i /tmp/sound.wav -map 0:v -map 1:a -c:v copy -c:a aa
 | `sfx_soft.py`（現行） `sfx.py`（初版） | 効果音の合成 |
 | `bgm.py` | チルハウス調のオリジナルBGMの合成 |
 | `mix_audio.sh` | BGMと効果音を作って重ねる |
+| `speed_up.py` | 完成動画を1.5倍速（36コマ/秒）にし、最後だけ減速して延ばす |
 | `cover.py` | リールの表紙（2案） |
 | `render_reel.sh` | 本番の書き出し |
 
