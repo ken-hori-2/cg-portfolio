@@ -22,6 +22,14 @@
 !/works/tokyo-tower/docs/
 !/works/tokyo-tower/scripts/
 
+# 雪夜の無人駅（スクリプトと文書だけ。素材・連番画像・動画は入れない）
+!/works/snow-station/
+/works/snow-station/*
+!/works/snow-station/.gitignore
+!/works/snow-station/README.md
+!/works/snow-station/docs/
+!/works/snow-station/scripts/
+
 # どこにあっても入れない
 .DS_Store
 __pycache__/
