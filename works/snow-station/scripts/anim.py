@@ -1,5 +1,5 @@
 """動画の連番を描く  usage: EKI_ANIM=1 python anim.py OUT W H SPP start end step
-前半: ホームへ列車が来る / 後半: 反対側から見た、遠ざかる尾灯(切替は assemble.py の蒸気で隠す)"""
+前半: ホームへ列車が来る / 後半: 反対側から見た、遠ざかる尾灯(切替は直接カット)"""
 import sys,os; os.environ['EKI_ANIM']='1'
 A0,A1,AS_=map(int,sys.argv[5:8]); OUTD=sys.argv[1]; sys.argv=['eki.py',*sys.argv[1:5],'B']
 from eki import *; from eki import _plain
