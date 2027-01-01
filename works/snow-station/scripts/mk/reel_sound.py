@@ -56,8 +56,8 @@ Y+=np.stack([conv(WET[k],ir(2.4,1300,.02)) for k in(0,1)])
 from numpy.lib.stride_tricks import sliding_window_view as sw
 Y=np.stack([1.25*(c-.50*filt(c,20,130,1.)) for c in Y]); Y=np.tanh(Y*.95)/.95
 # 曲と混ぜる。曲が鳴っている間は走行音を引き、灯りの場面では効果音を前に出す
-M=bgm.Y[:,:N]; tt=np.arange(N)/SR; up=np.clip((tt-c0)/.4,0,1)*np.clip((cf-tt)/.05,0,1); fl=np.clip((tt-cf)/.05,0,1)+(tt<sec(T0['rew'])); gs=.55+.40*up+.33*fl; Y=np.stack([filt(c,105,15000,2.) for c in Y])*gs
+M=bgm.Y[:,:N]; tt=np.arange(N)/SR; up=np.clip((tt-c0)/.4,0,1)*np.clip((cf-tt)/.05,0,1); fl=np.clip((tt-cf)/.05,0,1)+(tt<sec(T0['rew'])); gs=.42+.48*up+.36*fl; Y=np.stack([filt(c,105,15000,2.) for c in Y])*gs
 r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9); print('1秒ごと 効果音',[round(float(r(Y[:,i:i+SR]))) for i in range(0,N,SR)]); print('1秒ごと 曲    ',[round(float(r(M[:,i:i+SR]))) for i in range(0,N,SR)])
-Y=(Y+M)*.86
+Y=(Y+M)*.84
 pk=np.abs(Y).max(0); w=int(.006*SR); pm=sw(np.pad(pk,w,mode='edge'),2*w+1)[:].max(1); Y=np.clip(Y*smooth(np.minimum(1,.74/np.maximum(pm,1e-9)),.012),-.85,.85); tt=np.arange(N)/SR; Y*=np.clip(tt/.02,0,1)*np.clip((N/SR-tt)/.25,0,1); Q.save(sys.argv[1],Y)
 r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9); print('1秒ごと',[round(float(r(Y[:,i:i+SR]))) for i in range(0,N,SR)]); S_=np.abs(np.fft.rfft(Y.mean(0)))**2; f=np.fft.rfftfreq(N,1/SR); print('帯域%',*[round(100*float(S_[(f>=x)&(f<z)].sum()/S_.sum()),1) for x,z in((0,300),(300,2000),(2000,5000),(5000,24000))],'長さ',N/SR)

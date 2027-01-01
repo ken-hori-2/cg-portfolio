@@ -6,6 +6,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); sys
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from grade import grade
 from assemble import lens
+AI=os.environ.get('AI_NAME','CLAUDE')            # 使ったモデル名まで出す時は AI_NAME で渡す
 W,H,FPS=1080,1920,24; FV,VZ,CS=f'{ROOT}/final_v',f'{ROOT}/mk/d1',f'{ROOT}/mk/c2'
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1.,max(0.,(x-a)/(b-a))))
 @functools.lru_cache(3)
@@ -46,7 +47,7 @@ def F(n,s,w=None):
     f=ImageFont.truetype(f'{ROOT}/fonts/{n}',s)
     if w: f.set_variation_by_axes([w])
     return f
-LABEL,TITLE,STEP,STEP_S=F('Montserrat.ttf',25,600),F('BebasNeue-Regular.ttf',168),F('BebasNeue-Regular.ttf',88),F('BebasNeue-Regular.ttf',76)
+LABEL,TITLE,STEP,STEP_S=F('Montserrat.ttf',25,600),F('BebasNeue-Regular.ttf',168),F('BebasNeue-Regular.ttf',88),F('BebasNeue-Regular.ttf',66 if len(AI)>8 else 76)
 HUD1,HUD2,TCF,SPEC,SRC=(F('JetBrainsMono.ttf',s,400) for s in(22,17,30,17,22)); TOOL=F('Montserrat.ttf',27,600); NOTE=F('ZenKakuGothicNew-Regular.ttf',19)
 GREEN,WHITE,GREY=(74,222,140),(248,248,248),(205,205,205); TT=os.environ.get('TITLE','STEAM & SNOW/MIDNIGHT/TRAIN')
 def title(d,tt):
@@ -64,7 +65,7 @@ def scene(n):
     a,b,d,c,f=(T0[k] for k in 'ABDC')if 0 else(T0['A'],T0['B'],T0['D'],T0['C'],T0['film']); E_=('EMPTY SCENE','FINAL')
     L=[R(0,T0['rew'],'FINAL',(*E_,1)),R(T0['rew'],a,'REWIND',(*E_,None)),R(a,a+26,'VIEWPORT  ·  LAYOUT',(*E_,0)),R(a+26,a+79,'VIEWPORT  ·  MODELING',('TRACK','STATION',0)),R(a+79,a+122,'VIEWPORT  ·  MODELING',('TRACK','STATION',1)),R(a+122,b,'VIEWPORT  ·  ENVIRONMENT',('FOREST','SNOW',1)),
        R(b,b+62,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',0)),R(b+62,b+116,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',1)),R(b+116,d,'RIGGING',('STILL','MOTION',1)),R(d,c,'LOOKDEV',('SHAPE','TEXTURE',1)),R(c,c+48,'LOOKDEV',('SHAPE','TEXTURE',1)),
-       R(c+48,c+84,'LIGHTING',('DAY','NIGHT',1)),R(c+84,c+108,'LIGHTING',('LAMPS','HEADLIGHT',0)),R(c+108,c+132,'LIGHTING',('LAMPS','HEADLIGHT',1)),R(c+132,f+6,'EFFECTS',('STEAM','SNOW',1)),R(f+6,NF-76,'FINAL',None),R(NF-76,NF,'FINAL',('MADE WITH BLENDER','CLAUDE','+'),'素材：Poly Haven・Freesound（CC0）　駅と機関車は架空のものです\n制作手順を再現した映像です')]
+       R(c+48,c+84,'LIGHTING',('DAY','NIGHT',1)),R(c+84,c+108,'LIGHTING',('LAMPS','HEADLIGHT',0)),R(c+108,c+132,'LIGHTING',('LAMPS','HEADLIGHT',1)),R(c+132,f+6,'EFFECTS',('STEAM','SNOW',1)),R(f+6,NF-76,'FINAL',None),R(NF-76,NF,'FINAL',('MADE WITH BLENDER',AI,'+'),'素材：Poly Haven・Freesound（CC0）　駅と機関車は架空のものです\n制作手順を再現した映像です')]
     return next(s for s in L if s[3]<=n<s[4])
 DATA=[('PYTHON',T0['A'],T0['D']),('POLY HAVEN',T0['D'],T0['C']+48),('CYCLES',T0['C']+48,T0['film'])]
 def tracked(d,y,s,font,sp,fill):
@@ -98,7 +99,7 @@ def compose(n):
     if rew:
         x=W-m-d.textlength(tc,font=TCF)-48
         for q in(0,17): d.polygon([(x+q,123),(x+q+17,113),(x+q+17,133)],fill=c1)
-    tracked(d,222,'×  CLAUDE',TOOL,4,WHITE); ws=[d.textlength(s,font=SRC) for s,*_ in DATA]; x=(W-sum(ws)-34*2)/2
+    tracked(d,222,'×  '+AI,TOOL,4,WHITE); ws=[d.textlength(s,font=SRC) for s,*_ in DATA]; x=(W-sum(ws)-34*2)/2
     for k,((s,p,q),w) in enumerate(zip(DATA,ws)):
         d.text((x,260),s,font=SRC,fill=GREEN if p<=n<q else (225,225,225),anchor='ls')
         if k: d.text((x-17,260),'/',font=SRC,fill=(150,150,150),anchor='ms')

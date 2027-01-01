@@ -43,7 +43,7 @@ ffmpeg -i out/snow_station.mp4 -i out/sound.wav -map 0:v -map 1:a -c:v copy -c:a
 
 ![制作過程の流れ](docs/images/making_flow.jpg)
 
-BGMは `mk/bgm.py` が計算で作るハウス（120BPM・ニ短調、既存の曲やループは不使用）。1拍=12コマなので、場面の変わり目がすべて拍の頭に来る。汽笛の録音はド#・ミ・ソに近く、盛り上がり直前のA7の和音に重ねている。題名は環境変数 `TITLE`（例 `LAST TRAIN`、`夜汽車/NIGHT/TRAIN`。後者だけ Shippori.ttf を使う）で変えられる。
+BGMは `mk/bgm.py` が計算で作るチルハウス（エレピの和音と深い低音が中心。120BPM・ニ短調、既存の曲やループは不使用）。1拍=12コマなので、場面の変わり目がすべて拍の頭に来る。汽笛の録音はド#・ミ・ソに近く、盛り上がり直前のA7の和音に重ねている。字幕のモデル名は環境変数 `AI_NAME`、題名は `TITLE`（例 `LAST TRAIN`、`夜汽車/NIGHT/TRAIN`。後者だけ Shippori.ttf を使う）で変えられる。
 
 `fonts/` に BebasNeue-Regular.ttf / Montserrat.ttf / JetBrainsMono.ttf / ZenKakuGothicNew-Regular.ttf / Shippori.ttf（ShipporiMinchoB1-ExtraBold）（Google Fonts）と、[Blender公式ロゴ](https://download.blender.org/branding/)の透明な白版 `blender_logo.png` を置く。完成動画の連番は `final_v/` を参照する。
 
