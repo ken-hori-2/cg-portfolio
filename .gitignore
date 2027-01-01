@@ -30,6 +30,14 @@
 !/works/snow-station/docs/
 !/works/snow-station/scripts/
 
+# 四季の鳥居（スクリプトと文書だけ。素材・書体・連番画像・動画は入れない）
+!/works/four-seasons-torii/
+/works/four-seasons-torii/*
+!/works/four-seasons-torii/.gitignore
+!/works/four-seasons-torii/README.md
+!/works/four-seasons-torii/docs/
+!/works/four-seasons-torii/scripts/
+
 # どこにあっても入れない
 .DS_Store
 __pycache__/

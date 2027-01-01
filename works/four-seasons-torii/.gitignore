@@ -1,0 +1,12 @@
+# 素材・書体・ロゴは scripts/setup.sh で取得する。連番・動画・音・計算結果も入れない
+scripts/assets/
+scripts/fonts/
+scripts/logo/
+scripts/frames/
+scripts/mk_frames/
+scripts/*.npy
+scripts/*.mp4
+scripts/*.wav
+scripts/*.mp3
+scripts/*.png
+scripts/*.jpg
