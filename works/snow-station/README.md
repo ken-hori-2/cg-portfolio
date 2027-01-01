@@ -20,8 +20,9 @@ Bの「軒下から」を採用して作り込んだ。A・Cは作り込む前�
 `scripts/` で実行（要: `pip install bpy pillow numpy`）。
 
 ```bash
-python3 fetch_polyhaven.py assets/tex 2k snow_02 weathered_planks old_planks_02 rusty_metal_02
-python3 fetch_polyhaven.py assets/tex 1k japanese_cedar_bark concrete_floor_worn_001 rusty_metal_04 rust_coarse_01 metal_plate_02 rusty_painted_metal gravel_stones
+python3 fetch_polyhaven.py assets/tex 2k snow_02 weathered_planks old_planks_02 rusty_metal_02 rusty_metal_04 rust_coarse_01 metal_plate_02 rusty_painted_metal
+python3 fetch_polyhaven.py --hdri assets/hdri 4k snow_field_puresky
+python3 fetch_polyhaven.py assets/tex 1k japanese_cedar_bark concrete_floor_worn_001 gravel_stones
 python3 fetch_polyhaven.py --model assets/models 1k fir_sapling_medium painted_wooden_bench wooden_bucket_01
 curl -L -o jp.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/zenmarugothic/ZenMaruGothic-Bold.ttf
 JFONT=$PWD/jp.ttf python eki.py out 1080 1920 32 B   # 出力先 幅 高さ サンプル数 カメラ（4コアCPUで約8分）

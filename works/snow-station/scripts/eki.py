@@ -279,7 +279,7 @@ def metal(paint,rust=.5,rough=.34,size=1.3,base='metal_plate_02',gloss=.35,oil=.
         col=mixc(N,L,.75,col,ramp(N,L,st.outputs[0],[(.36,(.30,.28,.26)),(.55,(1.,1.,1.)),(.74,(1.5,1.42,1.3))]),'MULTIPLY')               # 煤と雨だれ
         big=nz(N,L,.9,7,.7); geo=N('ShaderNodeNewGeometry'); edge=rng_(geo.outputs['Pointiness'],.515,.56)
         k=M('ADD',M('MULTIPLY',rb.outputs[0],-1.5),M('ADD',big.outputs[0],M('MULTIPLY',edge,.25))); rm=rng_(k,.66-.27*rust,.78-.27*rust)                 # 錆と剥げ
-        col=mixc(N,L,rm,col,rust_c); ol=nz(N,L,2.4,8,.7); om=rng_(ol.outputs[0],.60-.10*oil,.66-.10*oil); om=M('MULTIPLY',om,M('SUBTRACT',1.,rm)); col=mixc(N,L,M('MULTIPLY',om,.6),col,(.008,.007,.006))
+        col=mixc(N,L,rm,col,rust_c); ol=nz(N,L,2.4,8,.7); om=rng_(ol.outputs[0],.60-.10*oil,.66-.10*oil); om=M('MULTIPLY',om,M('SUBTRACT',1.,rm)); col=mixc(N,L,M('MULTIPLY',om,.38),col,(.010,.009,.008))
         rg=M('ADD',M('MULTIPLY',ro,.45),rough-.16); rg=M('MULTIPLY_ADD',rm,.45,rg); rg=M('SUBTRACT',rg,M('MULTIPLY',om,.24)); rg=M('MAXIMUM',M('MINIMUM',rg,.95),.10)
         p=N('ShaderNodeBsdfPrincipled'); L(col,p.inputs['Base Color']); L(rg,p.inputs['Roughness']); p.inputs['Metallic'].default_value=.12; p.inputs['Coat Weight'].default_value=gloss*.4; p.inputs['Coat Roughness'].default_value=.22
         L(bump(N,L,[(h,.004,.7),(rh,.0025,.6),(rm,-.0016,.8),(nz(N,L,90,3,.6).outputs[0],.0006,.5)]),p.inputs['Normal']); o=p.outputs[0]
@@ -291,7 +291,7 @@ def _rod(N,L):
     '''磨かれたロッド: 油膜と擦り傷のある鋼'''
     p=N('ShaderNodeBsdfPrincipled'); tc=N('ShaderNodeTexCoord'); m=N('ShaderNodeMapping'); m.inputs['Scale'].default_value=(60,2.5,60); L(tc.outputs['Object'],m.inputs[0]); n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=2; n.inputs['Detail'].default_value=8; L(m.outputs[0],n.inputs['Vector']); g=nz(N,L,5,9,.7)
     L(mixc(N,L,ramp(N,L,g.outputs[0],[(.50,(0,0,0)),(.64,(.85,)*3)]),(.58,.57,.55),(.060,.042,.028)),p.inputs['Base Color']); p.inputs['Metallic'].default_value=.95; L(mixc(N,L,.5,ramp(N,L,n.outputs[0],[(.3,(.16,)*3),(.7,(.42,)*3)]),ramp(N,L,g.outputs[0],[(.4,(.14,)*3),(.7,(.6,)*3)])),p.inputs['Roughness']); L(bump(N,L,[(n.outputs[0],.0006,.6)]),p.inputs['Normal']); return p.outputs[0]
-BODY=material('body',metal((.026,.026,.029),.12)); GEAR=material('gear',metal((.036,.034,.033),.35,.40,.7,frost=.75,oil=.8,cap=(.75,.95))); ROD=material('rod',_rod); TYRE=material('tyre',metal((.34,.33,.31),.25,.30,.5,gloss=0,oil=.7,frost=.45,cap=None))
+BODY=material('body',metal((.026,.026,.029),.02,oil=.25)); GEAR=material('gear',metal((.036,.034,.033),.35,.40,.7,frost=.75,oil=.8,cap=(.75,.95))); ROD=material('rod',_rod); TYRE=material('tyre',metal((.34,.33,.31),.25,.30,.5,gloss=0,oil=.7,frost=.45,cap=None))
 CBODY=material('cbody',metal((.155,.032,.022),.20,.32,1.9,'rusty_painted_metal',.6,.3,.55,sat=.2,val=1.4)); UNDER=material('under',metal((.040,.036,.034),.75,.55,.8,frost=.95,cap=(.6,.8))); RAILR=material('railr',metal((.07,.045,.032),1.0,.6,.5,frost=.35,cap=(.7,.9)))
 def _pane(N,L):
     '''客車の窓: 1枚ずつ明るさが違い、両端にカーテン、下に座席の影'''
@@ -303,8 +303,8 @@ def _pane(N,L):
         return n.outputs[0]
     tc=N('ShaderNodeTexCoord'); sp=N('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'],sp.inputs[0]); g=N('ShaderNodeNewGeometry'); ri=g.outputs['Random Per Island']
     f=M('FRACT',M('DIVIDE',M('SUBTRACT',sp.outputs[1],.22),17.56/12)); ed=M('ABSOLUTE',M('SUBTRACT',f,.5)); cu=M('GREATER_THAN',ed,M('MULTIPLY_ADD',ri,-.10,.28)); fold=M('MULTIPLY_ADD',M('SINE',M('MULTIPLY',sp.outputs[1],95.)),.30,.65)
-    seat=M('SUBTRACT',M('MULTIPLY_ADD',nz(N,L,2.6,2).outputs[0],.34,2.06),sp.outputs[2]); sm=N('ShaderNodeMapRange'); L(seat,sm.inputs[0]); sm.inputs[1].default_value=-.02; sm.inputs[2].default_value=.02; sm.inputs[3].default_value=1; sm.inputs[4].default_value=.10
-    col=mixc(N,L,cu,ramp(N,L,nz(N,L,1.4,5).outputs[0],[(.3,(.80,.42,.14)),(.7,(1,.66,.32))]),(.50,.11,.035)); k=M('MULTIPLY',M('MULTIPLY',sm.outputs[0],M('MULTIPLY_ADD',ri,1.7,1.5)),M('ADD',M('MULTIPLY',cu,fold),M('SUBTRACT',1.,cu)))
+    q4=M('POWER',M('MULTIPLY',M('ABSOLUTE',M('SUBTRACT',M('FRACT',M('DIVIDE',sp.outputs[1],17.56/24)),.5)),2.),5.); seat=M('SUBTRACT',M('MULTIPLY_ADD',q4,-.34,2.27),sp.outputs[2]); sm=N('ShaderNodeMapRange'); L(seat,sm.inputs[0]); sm.inputs[1].default_value=-.02; sm.inputs[2].default_value=.02; sm.inputs[3].default_value=1; sm.inputs[4].default_value=.10
+    col=mixc(N,L,cu,ramp(N,L,nz(N,L,1.4,5).outputs[0],[(.3,(.80,.42,.14)),(.7,(1,.66,.32))]),(.50,.11,.035)); k=M('MULTIPLY',M('MULTIPLY',sm.outputs[0],M('MULTIPLY_ADD',ri,1.2,1.0)),M('ADD',M('MULTIPLY',cu,fold),M('SUBTRACT',1.,cu)))
     e=N('ShaderNodeEmission'); L(col,e.inputs[0]); L(k,e.inputs[1]); gl=N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.08; fr=N('ShaderNodeFresnel'); fr.inputs[0].default_value=1.45; m=N('ShaderNodeMixShader'); L(M('MULTIPLY',fr.outputs[0],.35),m.inputs[0]); L(e.outputs[0],m.inputs[1]); L(gl.outputs[0],m.inputs[2]); return m.outputs[0]
 PANE=material('pane',_pane); ASH=material('ash',em((1,.22,.03),5)); COAL=material('coal',tex('rock_boulder_dry' if os.path.exists(f'{AS}/tex/rock_boulder_dry') else 'gravel_stones',.5,.01,tint=(.2,.2,.22),val=.5,cap=(.55,.8)))
 # ---------- 機関車(正面が -y) ----------
@@ -376,8 +376,8 @@ def build_gear():
         rc=joined('retcrank',[box(s*1.085-.02,s*1.085+.02,-.34,.05,-.045,.045),cyl(.05,s*1.06,s*1.16,'x',(0,-.30,0),14)],ROD)      # 返りクランク(クランクピンを原点)
         er=joined('eccrod',rodbar(-1.50,0,.065,.016,s*1.14,[(-1.5,.045),(0,.06)]),ROD); lk=joined('link',[box(s*1.14-.03,s*1.14+.03,-.035,.035,-.62,.26),cyl(.06,s*1.05,s*1.2,'x',(0,0,0),14)],GEAR)
         GEARS.append((s,ph,cr,mr,xh,rc,er,lk))
-        fx=[box(s*1.0-.045,s*1.0+.045,2.45,3.95,ZW+d-.022,ZW+d+.022) for d in(-.155,.155)]+[box(s*.93,s*1.32,3.90,4.0,.80,1.5),box(s*.9,s*1.25,4.55,4.62,1.0,1.5)]
-        add('guides',fx,ROD,.004); add('vrod',[cyl(.022,2.45,4.15,'y',(s*1.10,0,1.38),10)],ROD,0,True)
+        add('guides',[box(s*1.0-.045,s*1.0+.045,2.45,3.95,ZW+d-.022,ZW+d+.022) for d in(-.155,.155)],ROD,.004)
+        add('bracket',[box(s*.95,s*1.30,3.92,3.96,.84,1.5),box(s*.95,s*1.30,4.55,4.59,1.05,1.5)]+[box(s*.95,s*1.30,y-.05,y+.09,z,z+.035) for y,z in((3.92,.84),(3.92,1.46),(4.55,1.05),(4.55,1.46))]+[cyl(.016,y-.012,y,'y',(s*x,0,z),6) for y in(3.92,4.55) for x in(1.0,1.25) for z in(1.1,1.25,1.4)],GEAR,.005); add('vrod',[cyl(.022,2.45,4.15,'y',(s*1.10,0,1.38),10)],ROD,0,True)
         cy=[tube([(.001,1.22),(.20,1.22),(.215,1.25),(.31,1.25),(.31,1.31),(.285,1.33),(.285,2.38),(.31,2.40),(.31,2.46),(.20,2.48),(.10,2.56),(.001,2.56)],'y',(s*1.0,0,ZW),36),tube([(.001,1.15),(.13,1.17),(.155,1.25),(.155,2.45),(.13,2.53),(.001,2.55)],'y',(s*1.0,0,1.38),28)]+[cyl(.018,1.215,1.25,'y',(s*1.0+.262*math.cos(a),0,ZW+.262*math.sin(a)),6) for a in np.arange(0,6.28,.524)]
         add('cyls',cy,BODY,0,True)
         br=[]                                                                                                  # 制輪子・砂撒き管・ばね
@@ -416,15 +416,27 @@ def car_detail(last):
     add('cframe',fr,CBODY,.003); add('cunder',un,UNDER,.004); add('crivet',rv,CBODY)
     add('vents',[tube([(.001,.22),(.13,.2),(.16,.1),(.09,.08),(.08,-.1)],'z',(0,y,3.62),14) for y in np.arange(2,17,2.4)],CBODY,0,True)
 add('loco1',I,BODY,.012); add('loco2',sm,BODY,0,True); build_gear(); body_detail(); add('loco3',st_,STEEL); add('hrail',HR,GEAR,0,True); add('headl',[cyl(.175,0,.02,'y',(0,1.16,3.34),28)],HEAD); add('plate',[box(-.36,.36,1.235,1.25,2.36,2.52)],INK); text('No. 7',(0,1.23,2.44),.15,STEEL,R3); add('red',[box(-1.32,1.32,.10,.125,1.14,1.22)],REDP)
+MOQ=material('moq',lambda N,L:(lambda p,n:(L(ramp(N,L,n.outputs[0],[(.35,(.018,.045,.030)),(.65,(.050,.10,.066))]),p.inputs['Base Color']),p.outputs[0])[-1])(N('ShaderNodeBsdfPrincipled'),nz(N,L,30,5))); GLOBE=material('globe',em((1,.70,.38),5))
+def _f2(N,L):
+    '''客車の後ろ窓: 隅から霜が伸びるガラス'''
+    n=nz(N,L,4.5,11,.74); t=N('ShaderNodeBsdfTranslucent'); t.inputs[0].default_value=(.9,.92,.95,1); tr=N('ShaderNodeBsdfTransparent'); m=N('ShaderNodeMixShader'); L(ramp(N,L,n.outputs[0],[(.44,(.05,)*3),(.66,(.72,)*3)]),m.inputs[0]); L(tr.outputs[0],m.inputs[1]); L(t.outputs[0],m.inputs[2]); g=N('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value=.05; o=N('ShaderNodeMixShader'); o.inputs[0].default_value=.07; L(m.outputs[0],o.inputs[1]); L(g.outputs[0],o.inputs[2]); return o.outputs[0]
+FROST2=material('frost2',_f2)
 CARS=[]
 def car(last):
-    before=set(bpy.data.objects); y0=0; bo=[box(-1.38,1.38,y0,y0+18,.95,1.95),box(-1.38,1.38,y0,y0+18,2.75,3.3)]; cg=[box(s_*1.335,s_*1.345,.22+k*17.56/12+.2,.22+(k+1)*17.56/12-.2,1.95,2.75) for k in range(12) for s_ in(-1,1)]+[box(-1.30,1.30,.1,.12,1.95,2.75),box(-1.3,1.3,17.88,17.9,1.95,2.75)]; car_detail(last); bo+=[box(-1.385,1.385,y-.22,y+.22,1.95,2.75) for y in np.linspace(.22,17.78,13)]
-    bo+=[box(-.42,.42,-.06,0,1.05,3.05),box(-.42,.42,18,18.06,1.05,3.05)]
+    before=set(bpy.data.objects); y0=0; bo=[box(-1.38,1.38,y0,y0+18,.95,1.95),box(-1.38,1.38,y0,y0+18,2.75,3.3)]; cg=[box(s_*1.335,s_*1.345,.22+k*17.56/12+.2,.22+(k+1)*17.56/12-.2,1.95,2.75) for k in range(12) for s_ in(-1,1)]+[box(-1.30,1.30,.1,.12,1.95,2.75),*([] if last else [box(-1.3,1.3,17.88,17.9,1.95,2.75)])]; car_detail(last); bo+=[box(min(x0,x1),max(x0,x1),y-.22,y+.22,1.95,2.75) for y in np.linspace(.22,17.78,13) for x0,x1 in((1.32,1.385),(-1.385,-1.32))]
+    bo+=[box(-.42,.42,-.06,0,1.05,3.05),*([] if last else [box(-.42,.42,18,18.06,1.05,3.05)])]
     for i in range(12): bo.append((np.array([(x,y,zz(x)-.1+d) for d in(-.04,0) for x,y in((rf[i],y0-.1),(rf[i+1],y0-.1),(rf[i+1],y0+18.1),(rf[i],y0+18.1))]),BF))
     add('coach',bo,CBODY,.012); add('cglass',cg,PANE); add('cfloor',[box(-1.1,1.1,5.2,12.8,.78,.95)],UNDER)
     slab('csnow',(-1.2,.05,3.40),(1.2,.05,3.40),(-1.2,17.95,3.40),(1.2,17.95,3.40),.20,int(9+last),30,160,.03)
     if last:
-        add('rwin',[box(sx*.88-.24,sx*.88+.24,18.0,18.012,1.98,2.68) for sx in(-1,1)]+[box(-.24,.24,18.06,18.07,2.05,2.75)],GLASS); add('tl',[cyl(.095,0,.03,'y',(sx*1.10,18.10,1.42),20) for sx in(-1,1)],RLAMP); add('tlb',[tube([(.095,.10),(.125,.13),(.125,-.12),(.001,-.14)],'y',(sx*1.10,18.0,1.42),20) for sx in(-1,1)]+[box(-1.3,1.3,18,18.12,.72,1.0),cyl(.14,18.05,18.4,'y',(0,0,.86),14)]+[box(sx*.55-.015,sx*.55+.015,18.08,18.11,1.1,2.4) for sx in(-1,1)],IRON,0,True)
+        EW=[box(a,b,17.92,18.0,1.90,2.80) for a,b in((-1.38,-1.14),(-.62,-.40),(.40,.62),(1.14,1.38))]+[box(a,b,17.92,18.05,1.05,3.05) for a,b in((-.42,-.27),(.27,.42))]+[box(-.27,.27,18,18.05,z0,z1) for z0,z1 in((1.05,1.98),(2.72,3.05))]
+        EW+=[box(-.21,.21,18.05,18.062,z0,z1) for z0,z1 in((1.15,1.5),(1.56,1.9))]; add('endwall',EW,CBODY,.008)
+        add('endfr',[box(a,b,17.985,18.02,z-.022,z+.022) for a,b in((-1.14,-.62),(.62,1.14)) for z in(1.95,2.42,2.75)]+[box(x-.02,x+.02,17.985,18.02,1.93,2.77) for x in(-1.13,-.63,.63,1.13)]+[box(-.27,.27,18.03,18.06,z-.02,z+.02) for z in(1.99,2.71)],BATTEN,.003)
+        add('endglass',[box(-1.14,1.14,17.95,17.955,1.95,2.75)],FROST2)
+        st=[box(x-.44,x+.44,y-.05,y+.05,1.90,2.36) for x in(-.82,.82) for y in np.arange(3.2,17.4,1.46)]; add('seats',st,MOQ,.04); add('rack',[box(sx*1.28-.2,sx*1.28+.2,2,17.5,2.58,2.60) for sx in(-1,1)],BATTEN); add('inwall',[box(-1.33,1.33,2.0,2.05,1.9,2.8),box(-1.33,1.33,2,17.9,2.77,2.79),box(-1.33,1.33,2,17.9,1.90,1.93)]+[box(sx*1.325,sx*1.33,2,17.9,1.9,2.8) for sx in(-1,1)],PLAST)
+        gy=np.arange(4.,17.6,2.9); add('globes',[tube([(max(.07*math.sin(t),.0005),-.07*math.cos(t)) for t in np.linspace(0,3.14,9)],'z',(0,y,2.66),14) for y in gy],GLOBE,0,True); add('globecap',[cyl(.05,.05,.11,'z',(0,y,2.66),12) for y in gy],INK)
+        for y in(7.,15.5): light('POINT',(0,y,2.5),60,(1,.66,.34),shadow_soft_size=.1)
+        add('tl',[cyl(.095,0,.03,'y',(sx*1.10,18.10,1.42),20) for sx in(-1,1)],RLAMP); add('tlb',[tube([(.095,.10),(.125,.13),(.125,-.12),(.001,-.14)],'y',(sx*1.10,18.0,1.42),20) for sx in(-1,1)]+[box(-1.3,1.3,18,18.12,.72,1.0),cyl(.14,18.05,18.4,'y',(0,0,.86),14)]+[box(sx*.55-.015,sx*.55+.015,18.08,18.11,1.1,2.4) for sx in(-1,1)],IRON,0,True)
         for sx in(-1,1): light('POINT',(sx*1.1,18.45,1.42),13,(1,.05,.02),shadow_soft_size=.1)
     o=light('AREA',(1.62,9,2.35),32,(1,.62,.30),shape='RECTANGLE',size=.7,size_y=17); o.rotation_euler=(0,math.radians(-70),0)
     e=bpy.data.objects.new('car',None); COL.objects.link(e)
@@ -527,7 +539,10 @@ FL.visible_shadow=False
 # ---------- 空・月明かり・カメラ ----------
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; t=w.node_tree; t.nodes.clear(); N=t.nodes.new; L=t.links.new
 c=N('ShaderNodeTexCoord'); s=N('ShaderNodeSeparateXYZ'); L(c.outputs['Generated'],s.inputs[0]); cn=nz(N,L,2.2,8,.6,'Generated'); a=N('ShaderNodeMath'); a.operation='MULTIPLY_ADD'; L(cn.outputs[0],a.inputs[0]); a.inputs[1].default_value=.35; L(s.outputs[2],a.inputs[2])
-sky=ramp(N,L,a.outputs[0],[(.10,(.021,.044,.094)),(.34,(.018,.038,.084)),(.60,(.0085,.020,.050)),(.95,(.004,.010,.028))]); b=N('ShaderNodeBackground'); L(sky,b.inputs[0]); b.inputs[1].default_value=1; o=N('ShaderNodeOutputWorld'); L(b.outputs[0],o.inputs[0])
+im=bpy.data.images.load(f'{AS}/hdri/snow_field_puresky.hdr'); iw,ih=im.size; px=np.empty(iw*ih*4,np.float32); im.pixels.foreach_get(px); px=px.reshape(ih,iw,4); med=float(np.median(px[ih//2:,:,:3])); px[...,:3]=np.minimum(px[...,:3]/med,3.2); im.pixels.foreach_set(px.ravel()); im.update(); im.pack()
+ev=N('ShaderNodeTexEnvironment'); ev.image=im; L(c.outputs['Generated'],ev.inputs[0]); bw=N('ShaderNodeRGBToBW'); L(ev.outputs[0],bw.inputs[0]); cl=ramp(N,L,bw.outputs[0],[(.0,(.0030,.0085,.026)),(.45,(.0075,.019,.050)),(1.,(.0215,.043,.088))]); bw.inputs[0].default_value=(0,0,0,1)
+q=N('ShaderNodeMath'); q.operation='MULTIPLY'; L(bw.outputs[0],q.inputs[0]); q.inputs[1].default_value=.45; L(q.outputs[0],cl.node.inputs[0])
+hf=N('ShaderNodeMapRange'); L(s.outputs[2],hf.inputs[0]); hf.inputs[1].default_value=.03; hf.inputs[2].default_value=.34; sky=mixc(N,L,hf.outputs[0],(.021,.044,.094),cl); b=N('ShaderNodeBackground'); L(sky,b.inputs[0]); b.inputs[1].default_value=1; o=N('ShaderNodeOutputWorld'); L(b.outputs[0],o.inputs[0])
 m=light('SUN',(0,0,50),.13,(.45,.66,1),angle=.25); m.rotation_euler=(math.radians(48),0,math.radians(-40))
 cd=bpy.data.cameras.new('c'); cam=bpy.data.objects.new('c',cd); COL.objects.link(cam); S.camera=cam; cd.sensor_fit='VERTICAL'; cd.sensor_height=36; cd.clip_end=900; cd.dof.use_dof=True
 CS=dict(A=((-.95,-4.5,1.30),(2.0,30,3.5),35,30,2.8),B=((2.36,9.7,2.48),(2.12,32,2.80),30,17,3.2),C=((-19,-27,19),(1.2,33,3.4),56,66,4.))

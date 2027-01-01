@@ -4,7 +4,7 @@ import sys,os; os.environ['EKI_ANIM']='1'
 A0,A1,AS_=map(int,sys.argv[5:8]); OUTD=sys.argv[1]; sys.argv=['eki.py',*sys.argv[1:5],'B']
 from eki import *; from eki import _plain
 import eki
-FPS,NF_,C1,C2=24,288,132,192     # C1:線路脇の低い視点へ / C2:尾灯の視点へ(蒸気で隠す)
+FPS,NF_,C1,C2=24,288,132,204     # C1:線路脇の低い視点へ / C2:尾灯の視点へ(そのまま切替)
 shot=lambda i: 0 if i<C1 else 1 if i<C2 else 2
 def yt(i):
     t=i/FPS; k=shot(i)
@@ -24,7 +24,7 @@ HAL=[o for o,_ in BB]; TLH=[bill(HALO,(0,0,0),.55,(1,.06,.02),1.5) for _ in rang
 from mathutils import Matrix
 base=[l.energy for l in LAMPS]
 r=np.random.default_rng(77); sp=r.uniform(.8,1.45,len(FD0)); ph=r.random(len(FD0))*6.28
-PKS=((5.45,.45),(7.0,1.1),(8.1,.5))
+PKS=((5.45,.45),(7.0,1.1),(8.9,.5))
 def gust(t):   # 列車の通過風で雪が流される(積分値)
     w=lambda q:1.0+sum(4.5*np.exp(-((q-c)/s)**2) for c,s in PKS); q=np.linspace(0,t,120); return float(np.trapezoid(w(q),q)),float(w(t))
 K2=light('SPOT',(-7.5,4,5.2),900,(1,.84,.62),spot_size=math.radians(75),spot_blend=.9,shadow_soft_size=.35); K2.rotation_euler=(Vector((7.2,7.5,-4.2))).to_track_quat('-Z','Y').to_euler()   # 線路脇の構内灯
@@ -37,7 +37,7 @@ for e_ in [TR]+CARS:
         if o.type=='MESH' and o not in VOLS: lk.objects.link(o)
 K2.light_linking.receiver_collection=lk; K3.light_linking.receiver_collection=lk; K5=light('AREA',(-3.6,7.5,.75),75,(1,.86,.66),size=1.6); K5.rotation_euler=(Vector((3,2.2,.05))).to_track_quat('-Z','Y').to_euler(); K5.data.light_linking if 0 else None; K5.light_linking.receiver_collection=lk; K5.visible_camera=False; K5.visible_glossy=True; K4=light('POINT',(-5.2,11.5,1.9),150,(1,.80,.56),shadow_soft_size=.3)
 # 車輪が巻き上げる粉雪
-NS=9000; r=np.random.default_rng(19); sa=r.random(NS); sk=r.integers(0,9,NS); sw=np.array([.95,3.9,5.5,7.1,8.85,11.2,12.75,14.1,15.5])[sk]; sx0=np.where(r.random(NS)<.5,-1,1); sv=r.normal(0,1,(NS,3)); sr=r.uniform(.0012,.0042,NS)*(1+1.5*(r.random(NS)<.03))
+NS=9000; r=np.random.default_rng(19); sa=r.random(NS); sk=r.integers(0,17,NS); sw=np.array([.95,3.9,5.5,7.1,8.85,11.2,12.75,14.1,15.5]+[17+c_*18.6+d_ for c_,d_ in((1,1.8),(1,16.2),(2,1.8),(2,3.9),(2,14.1),(2,16.2),(2,17.5),(2,17.8))])[sk]; sx0=np.where(r.random(NS)<.5,-1,1); sv=r.normal(0,1,(NS,3)); sr=r.uniform(.0012,.0042,NS)*(1+1.5*(r.random(NS)<.03))
 SPR=mesh('spray',np.tile(eki.v,(NS,1)),(eki.f_flake[None]+np.arange(NS)[:,None,None]*len(eki.v)).reshape(-1,4),FL.data.materials[0]); SPR.visible_shadow=False
 def spray(t,y0):
     life=.75; a=((t/life+sa)%1)*life; x=sx0*(.72+(.55+.45*np.abs(sv[:,0]))*a*1.5+.05*sv[:,1]); z=.17+(1.3+.9*np.abs(sv[:,2]))*a-3.6*a*a; y=y0+sw+.4*sv[:,1]*.5+6.0*a-3.2*a*a*.5
@@ -46,8 +46,8 @@ def setframe(i):
     S.frame_set(i); t=i/FPS; y0=yt(i); k=shot(i); near=math.exp(-((y0-9.7)/9)**2) if k==0 else .55 if k==1 else math.exp(-(t-C2/FPS)/.35)
     j=.010*near; sh=lambda f,p: j*(math.sin(f*t+p)+.6*math.sin(2.3*f*t+p*2)); spray(t,y0)
     if k==0: e=t/6.2; e=e*e*(3-2*e); p=Vector((2.36,9.62+.6*e,2.44+.06*e)); q=Vector((2.05-.25*e,32,2.82)); cd.lens=30; cd.dof.focus_distance=17; fs=3.2
-    elif k==1: u=(t-C1/FPS)/2.5; p=Vector((-2.95,5.6+.5*u,.66)); q=Vector((-.62,9.5-.2*u,1.78)); cd.lens=20; cd.dof.focus_distance=4.0; fs=4.5
-    else: u=(t-C2/FPS)/4.; p=Vector((2.42,32.5-.5*u,2.46)); q=Vector((1.55,10,2.80)); cd.lens=30; cd.dof.focus_distance=22; fs=3.2
+    elif k==1: u=(t-C1/FPS)/3.; p=Vector((-2.95,5.6+.5*u,.66)); q=Vector((-.62,9.5-.2*u,1.78)); cd.lens=20; cd.dof.focus_distance=4.0; fs=4.5
+    else: u=(t-C2/FPS)/3.5; p=Vector((2.42,32.5-.5*u,2.46)); q=Vector((1.55,10,2.80)); cd.lens=30; cd.dof.focus_distance=22; fs=3.2
     K2.hide_render=K3.hide_render=K4.hide_render=K5.hide_render=k!=1; eki.VK[0].outputs[0].default_value=.13 if k==1 else 2.6
     cd.dof.aperture_fstop=fs; cam.location=p; q=q+Vector((sh(41,0)*8,0,sh(53,1)*8)); cam.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler()
     M=np.array(cam.rotation_euler.to_matrix()); fd,fr_=FD0,FR0*.62; hv=36/cd.lens; G,g=gust(t)
