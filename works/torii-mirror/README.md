@@ -22,8 +22,8 @@ python combine.py out/base_winter_0000.exr out/reflect_spring_0000.exr draft.png
 動画（8秒、途切れずループ）。現実では雪が1粒、水面の中では桜の花びらが1枚落ち、水面で出会って波紋になる。
 
 ```bash
-python mirror.py base winter anim 360 640 8 0 204 2       # 1コマおき。2つを同時に動かして約30分
-python mirror.py reflect spring anim 360 640 8 0 204 2
+python mirror.py base winter anim 360 640 8 0 212 2       # 1コマおき。2つを同時に動かして約30分
+python mirror.py reflect spring anim 360 640 8 0 212 2
 python assemble.py anim motion.mp4 2 540 960               # 間隔 幅 高さ
 ```
 

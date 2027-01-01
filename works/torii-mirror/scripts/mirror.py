@@ -75,7 +75,7 @@ if SEASON=='spring':                                                       # 水
     for o in S.objects:
         if o.type=='MESH' and (o.data in G['HERO'] or o.data in G['BROAD'] or o.name.startswith('blossom')): only.objects.link(o)
 # ---------- 波紋(水面の傾きに足す。base と reflect で同じ形) ----------
-wt=G['WATER'].node_tree; _n,_l=wt.nodes.new,wt.links.new; RIP=(.06,6.45)
+wt=G['WATER'].node_tree; _n,_l=wt.nodes.new,wt.links.new; RIP=(.06,6.45); RIP2=(-.05,7.09)
 def mth(op,a,b=None):
     n=_n('ShaderNodeMath'); n.operation=op
     for k,x in enumerate((a,b)):
@@ -84,20 +84,22 @@ def mth(op,a,b=None):
         else: _l(x,n.inputs[k])
     return n.outputs[0]
 ge=_n('ShaderNodeNewGeometry'); sx=_n('ShaderNodeSeparateXYZ'); _l(ge.outputs['Position'],sx.inputs[0])
-dist=mth('SQRT',mth('ADD',mth('POWER',mth('SUBTRACT',sx.outputs[0],RIP[0]),2.),mth('POWER',mth('SUBTRACT',sx.outputs[1],RIP[1]),2.)))
+CX,CY=(_n('ShaderNodeValue') for _ in 'xy'); dist=mth('SQRT',mth('ADD',mth('POWER',mth('SUBTRACT',sx.outputs[0],CX.outputs[0]),2.),mth('POWER',mth('SUBTRACT',sx.outputs[1],CY.outputs[0]),2.)))
 RT=_n('ShaderNodeValue'); RA=_n('ShaderNodeValue'); off=mth('SUBTRACT',dist,RT.outputs[0])                          # RT=輪の半径(m) RA=高さ
 env=mth('EXPONENT',mth('MULTIPLY',mth('POWER',mth('ABSOLUTE',mth('DIVIDE',off,.13)),2.),-1.)); wav=mth('MULTIPLY',mth('MULTIPLY',mth('COSINE',mth('MULTIPLY',off,2*math.pi/.095)),env),RA.outputs[0])
 bp=_n('ShaderNodeBump'); bp.inputs['Strength'].default_value=1; bp.inputs['Distance'].default_value=1; _l(wav,bp.inputs['Height'])
 old=[l for l in wt.links if l.to_socket.name=='Normal' and l.to_node.type in('FRESNEL','BSDF_GLOSSY','BSDF_ANISOTROPIC')]; _l(old[0].from_socket,bp.inputs['Normal'])
 for q in [l.to_socket for l in old]: _l(bp.outputs[0],q)
-DROP=2.0                                                                                 # 雪(水面の中では花びら)が水面に着く時刻(秒)
+DROPS=((2.0,RIP),(7.85,RIP2))      # 雪(水面の中では花びら)が水面に着く時刻(秒)と場所。2粒目の波紋は assemble.py が画面全体へ広げ、冒頭へ戻す
 # ---------- 落ちてくる1粒。現実では雪、反射の中では花びら。水面で出会う ----------
 def lit(name,col,power):
     def f(N,L):
         d=N('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(*col,1); e=N('ShaderNodeEmission'); e.inputs[0].default_value=(*col,1); e.inputs[1].default_value=power; a=N('ShaderNodeAddShader'); L(d.outputs[0],a.inputs[0]); L(e.outputs[0],a.inputs[1]); return a.outputs[0]
     return G['material'](name,f)
 if G['WIN']:
-    v,f=G['ico'](3); k=1+.22*np.array([G['noise'].noise(Vector(q*2.2)) for q in v])[:,None]; one=G['mesh']('one',v*k*.017,f,lit('one_snow',(.86,.93,1),.62))
+    q0=np.random.default_rng(8); v0,f0=G['ico'](2); V,F=[],[]                 # 小さな粒が寄り集まった雪片。1つの球だと玉に見える
+    for c in q0.normal(0,1,(26,3))*np.array([.011,.007,.010]): F.append(f0+len(V)*len(v0)); V.append(v0*q0.uniform(.003,.0075)*q0.uniform(.6,1.3,3)+c)
+    one=G['mesh']('one',np.concatenate(V),np.concatenate(F),lit('one_snow',(.86,.93,1),.5))
 elif SEASON=='spring':
     P=np.array([(0,0,0),(-.36,.45,.10),(-.30,.90,.20),(0,.78,.12),(.30,.90,.20),(.36,.45,.10)]); one=G['mesh']('one',(P-[0,.45,.1])*.075,[(0,1,2),(0,2,3),(0,3,4),(0,4,5)],lit('one_petal',(1,.62,.74),1.1),False)
 else: one=None
@@ -108,8 +110,10 @@ def setframe(i):
     for l,h in G['LAMPS']: l.energy=G['CFG']['lamp']*(1+.10*math.sin(7*t+h)+.06*math.sin(17.3*t+h*2))
     for sock,k in G['WAVE']: sock.default_value=t*k
     if one:
-        q=max(DROP-t,0); one.location=(RIP[0]+.10*math.sin(2.6*q)*min(q,1),RIP[1]+.05*math.sin(1.9*q),.55*q+.002); one.rotation_euler=(.9*math.sin(2.3*q),.8*math.sin(1.7*q),1.5*q); one.hide_render=t>=DROP+.04
-    u=t-DROP; RT.outputs[0].default_value=max(.34*u,0); RA.outputs[0].default_value=.0011*math.exp(-u/1.4) if u>0 else 0
+        td,at=next(((a,b) for a,b in DROPS if t<a+.04),(1e9,RIP)); q=max(td-t,0); one.hide_render=q>3.2
+        one.location=(at[0]+.10*math.sin(2.6*q)*min(q,1),at[1]+.05*math.sin(1.9*q),.55*q+.002); one.rotation_mode='ZYX'
+        one.rotation_euler=(.9*math.sin(2.3*q),.8*math.sin(1.7*q),1.5*q) if G['WIN'] else (2.0+.30*math.sin(2.3*q),.40*math.sin(1.7*q),.9*q)   # 花びらは面を水面越しの見る人へ向ける
+    u,at=next(((t-a,b) for a,b in DROPS[::-1] if t>=a),(0,RIP)); CX.outputs[0].default_value,CY.outputs[0].default_value=at; RT.outputs[0].default_value=.34*u; RA.outputs[0].default_value=.0011*math.exp(-u/1.4) if u>0 else 0
 # ---------- 水の材質を、反射とそれ以外に分ける ----------
 nd=wt.nodes
 gl=next(n for n in nd if n.type in('BSDF_GLOSSY','BSDF_ANISOTROPIC')); fogmix=next(l.to_node for l in wt.links if l.from_node.type=='EMISSION'); fog=next(n for n in nd if n.type=='EMISSION')
