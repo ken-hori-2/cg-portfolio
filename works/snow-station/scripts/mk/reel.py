@@ -48,16 +48,16 @@ def F(n,s,w=None):
     return f
 LABEL,TITLE,STEP,STEP_S=F('Montserrat.ttf',25,600),F('BebasNeue-Regular.ttf',168),F('BebasNeue-Regular.ttf',88),F('BebasNeue-Regular.ttf',76)
 HUD1,HUD2,TCF,SPEC,SRC=(F('JetBrainsMono.ttf',s,400) for s in(22,17,30,17,22)); TOOL=F('Montserrat.ttf',27,600); NOTE=F('ZenKakuGothicNew-Regular.ttf',19)
-GREEN,WHITE,GREY=(74,222,140),(248,248,248),(205,205,205); TT=os.environ.get('TITLE','夜汽車/NIGHT/TRAIN')
+GREEN,WHITE,GREY=(74,222,140),(248,248,248),(205,205,205); TT=os.environ.get('TITLE','STEAM & SNOW/MIDNIGHT/TRAIN')
 def title(d,tt):
     """題名。「日本語/英語/英語」なら、明朝の題名の右に小さな英語を2段で添える"""
-    p=tt.split('/'); ja=ord(p[0][0])>255; f=ImageFont.truetype(f"{ROOT}/fonts/{os.environ.get('TFONT','Shippori.ttf')}",150 if len(p[0])<4 else 132 if len(p[0])<5 else 120) if ja else TITLE; sp=10 if ja else 0
-    w=sum(d.textlength(c,font=f) for c in p[0])+sp*(len(p[0])-1) if ja else d.textlength(p[0],font=f); e=F('BebasNeue-Regular.ttf',62); g=34 if len(p)>1 else 0; we=max([d.textlength(q,font=e) for q in p[1:]] or [0]); x=(W-w-g-we)/2
+    p=tt.split('/'); ja=ord(p[0][0])>255; f=ImageFont.truetype(f"{ROOT}/fonts/{os.environ.get('TFONT','Shippori.ttf')}",150 if len(p[0])<4 else 132 if len(p[0])<5 else 120) if ja else F('BebasNeue-Regular.ttf',142) if len(p)>1 and len(p[0])>9 else TITLE; z=f.size/168 if not ja else 1; sp=10 if ja else 0
+    w=sum(d.textlength(c,font=f) for c in p[0])+sp*(len(p[0])-1) if ja else d.textlength(p[0],font=f); e=F('BebasNeue-Regular.ttf',round(62*z)); g=round(34*z) if len(p)>1 else 0; we=max([d.textlength(q,font=e) for q in p[1:]] or [0]); x=(W-w-g-we)/2
     if ja:
         for c in p[0]: d.text((x,1480),c,font=f,fill=WHITE,anchor='lm'); x+=d.textlength(c,font=f)+sp
         x-=sp
     else: d.text((x,1484),p[0],font=f,fill=WHITE,anchor='lm'); x+=w
-    for k,q in enumerate(p[1:]): d.text((x+g,1459+54*k),q,font=e,fill=WHITE,anchor='lm')
+    for k,q in enumerate(p[1:]): d.text((x+g,(1459+54*k if ja else 1484-25*z+54*z*k)),q,font=e,fill=WHITE,anchor='lm')
 def scene(n):
     """(ラベル, (左,右,緑の側), 注記, 場面の始まり, 終わり)"""
     R=lambda a,b,l,s,note='':(l,s,note,a,b)
