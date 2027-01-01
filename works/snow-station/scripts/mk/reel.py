@@ -24,19 +24,19 @@ def wipe(a,b,u,f):
     lo,hi=f.min(),f.max(); q=lo+(hi-lo+.02)*u; m=(f<q); A=np.asarray(a),np.asarray(b); r=np.where(m[...,None],A[1],A[0]).astype(np.float32); e=np.clip(1-np.abs(f-q)/.0035,0,1)[...,None]; return Image.fromarray((r*(1-e)+np.array((74,222,140))*e).astype(np.uint8))
 mix=lambda a,b,u:a if u<=0 else b if u>=1 else Image.blend(a,b,u)
 # ---- 場面C: 駅の視点。形 → 質感 → 月明かり → 駅の灯り → 前照灯 → 蒸気と雪 ----
-C_T=dict(tex=(12,42),moon=(48,68),lamp=(84,96),train=(108,118),fx=(132,144)); C_N=144      # 120BPM=1拍12コマ。変わり目を拍の頭に置く
+C_T=dict(tex=(3,21),moon=(24,38),lamp=(48,58),train=(72,80),fx=(84,96)); C_N=96      # 120BPM=1拍12コマ。変わり目を拍の頭に置く
 def scC(n):
-    if n<48: return wipe(viz('D',84),stage('tex'),ss(*C_T['tex'],n),RAD)
-    if n<84: return mix(stage('tex'),stage('moon'),ss(*C_T['moon'],n))
-    if n<108:
-        u=ss(*C_T['lamp'],n); u*=.35 if n in(87,88,91) else 1; return mix(stage('moon'),stage('lamp'),u)      # 裸電球がちらついて点く
-    if n<132: return mix(stage('lamp'),stage('train'),ss(*C_T['train'],n))
-    return mix(stage('train'),film(72+n-132),ss(*C_T['fx'],n))
+    if n<24: return wipe(viz('D',84),stage('tex'),ss(*C_T['tex'],n),RAD)
+    if n<48: return mix(stage('tex'),stage('moon'),ss(*C_T['moon'],n))
+    if n<72:
+        u=ss(*C_T['lamp'],n); u*=.35 if n in(51,52,55) else 1; return mix(stage('moon'),stage('lamp'),u)      # 裸電球がちらついて点く
+    if n<84: return mix(stage('lamp'),stage('train'),ss(*C_T['train'],n))
+    return mix(stage('train'),film(72+n-84),ss(*C_T['fx'],n))
 HOOK=[('F',i) for i in range(108,132)]+[('F',i) for i in range(150,186)]
-MAKE=[('A',i) for i in range(192)]+[('B',i) for i in range(144)]+[('D',i) for i in range(140,188)]+[('C',n) for n in range(C_N)]
+MAKE=[('A',i) for i in range(144)]+[('B',i) for i in range(96)]+[('D',i) for i in range(140,188)]+[('C',n) for n in range(C_N)]
 END=[('F',i) for i in range(84,288)]; N_REW=36
 REW=[MAKE[round((len(MAKE)-1)*(1-(lambda u:u*u*(3-2*u))((j+1)/N_REW)))] for j in range(N_REW)]
-SEQ=HOOK+REW+MAKE+END; T0=dict(hook=0,rew=len(HOOK),A=len(HOOK)+N_REW); T0['B']=T0['A']+192; T0['D']=T0['B']+144; T0['C']=T0['D']+48; T0['film']=T0['C']+C_N; NF=len(SEQ)
+SEQ=HOOK+REW+MAKE+END; T0=dict(hook=0,rew=len(HOOK),A=len(HOOK)+N_REW); T0['B']=T0['A']+144; T0['D']=T0['B']+96; T0['C']=T0['D']+48; T0['film']=T0['C']+C_N; NF=len(SEQ)
 def picture(k,i):
     if k=='F': return film(i)
     if k=='C': return scC(i)
@@ -63,11 +63,11 @@ def scene(n):
     """(ラベル, (左,右,緑の側), 注記, 場面の始まり, 終わり)"""
     R=lambda a,b,l,s,note='':(l,s,note,a,b)
     a,b,d,c,f=(T0[k] for k in 'ABDC')if 0 else(T0['A'],T0['B'],T0['D'],T0['C'],T0['film']); E_=('EMPTY SCENE','FINAL')
-    L=[R(0,T0['rew'],'FINAL',(*E_,1)),R(T0['rew'],a,'REWIND',(*E_,None)),R(a,a+26,'VIEWPORT  ·  LAYOUT',(*E_,0)),R(a+26,a+79,'VIEWPORT  ·  MODELING',('TRACK','STATION',0)),R(a+79,a+122,'VIEWPORT  ·  MODELING',('TRACK','STATION',1)),R(a+122,b,'VIEWPORT  ·  ENVIRONMENT',('FOREST','SNOW',1)),
-       R(b,b+62,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',0)),R(b+62,b+116,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',1)),R(b+116,d,'RIGGING',('STILL','MOTION',1)),R(d,c,'LOOKDEV',('SHAPE','TEXTURE',1)),R(c,c+48,'LOOKDEV',('SHAPE','TEXTURE',1)),
-       R(c+48,c+84,'LIGHTING',('DAY','NIGHT',1)),R(c+84,c+108,'LIGHTING',('LAMPS','HEADLIGHT',0)),R(c+108,c+132,'LIGHTING',('LAMPS','HEADLIGHT',1)),R(c+132,f+6,'EFFECTS',('STEAM','SNOW',1)),R(f+6,NF-76,'FINAL',None),R(NF-76,NF,'FINAL',('MADE WITH BLENDER',AI,'+'),'素材：Poly Haven・Freesound（CC0）　駅と機関車は架空のものです\n制作手順を再現した映像です')]
+    L=[R(0,T0['rew'],'FINAL',(*E_,1)),R(T0['rew'],a,'REWIND',(*E_,None)),R(a,a+20,'VIEWPORT  ·  LAYOUT',(*E_,0)),R(a+20,a+59,'VIEWPORT  ·  MODELING',('TRACK','STATION',0)),R(a+59,a+92,'VIEWPORT  ·  MODELING',('TRACK','STATION',1)),R(a+92,b,'VIEWPORT  ·  ENVIRONMENT',('FOREST','SNOW',1)),
+       R(b,b+41,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',0)),R(b+41,b+77,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',1)),R(b+77,d,'RIGGING',('STILL','MOTION',1)),R(d,c,'LOOKDEV',('SHAPE','TEXTURE',1)),R(c,c+24,'LOOKDEV',('SHAPE','TEXTURE',1)),
+       R(c+24,c+48,'LIGHTING',('DAY','NIGHT',1)),R(c+48,c+72,'LIGHTING',('LAMPS','HEADLIGHT',0)),R(c+72,c+84,'LIGHTING',('LAMPS','HEADLIGHT',1)),R(c+84,f+6,'EFFECTS',('STEAM','SNOW',1)),R(f+6,NF-76,'FINAL',None),R(NF-76,NF,'FINAL',('MADE WITH BLENDER',AI,'+'),'素材：Poly Haven・Freesound（CC0）　駅と機関車は架空のものです\n制作手順を再現した映像です')]
     return next(s for s in L if s[3]<=n<s[4])
-DATA=[('PYTHON',T0['A'],T0['D']),('POLY HAVEN',T0['D'],T0['C']+48),('CYCLES',T0['C']+48,T0['film'])]
+DATA=[('PYTHON',T0['A'],T0['D']),('POLY HAVEN',T0['D'],T0['C']+24),('CYCLES',T0['C']+24,T0['film'])]
 def tracked(d,y,s,font,sp,fill):
     x=(W-sum(d.textlength(c,font=font) for c in s)-sp*(len(s)-1))/2
     for c in s: d.text((x,y),c,font=font,fill=fill,anchor='ls'); x+=d.textlength(c,font=font)+sp

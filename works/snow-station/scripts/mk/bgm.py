@@ -1,8 +1,8 @@
 """チルハウス。120BPM(1拍=12コマ)・ニ短調。既存の曲やループは使わず、すべて計算で作る
 usage: python3 mk/bgm.py OUT.wav   小節(2秒)の割り付けは reel.py の場面に合わせてある
-0-1.25 完成映像 / -2 巻き戻し / 2-6 駅 / 6-9 機関車 / 9 質感 / 10-13 照明(ドラムなし、A7で汽笛を待つ) / 13-16 完成映像(全部鳴る) / 16 最後の和音"""
+0-1.25 完成映像 / -2 巻き戻し / 2-5 駅 / 5-7 機関車 / 7 質感 / 8-10 照明(ドラムなし、A7で汽笛を待つ) / 10-13 完成映像(全部鳴る) / 13 最後の和音"""
 import sys,wave,numpy as np
-SR,BEAT=48000,.5; S16=BEAT/4; DUR=34.5; N=round(SR*DUR); rng=np.random.default_rng(7); TT=np.arange(N)/SR
+SR,BEAT=48000,.5; S16=BEAT/4; DUR=28.5; N=round(SR*DUR); rng=np.random.default_rng(7); TT=np.arange(N)/SR
 T=lambda d:np.arange(round(d*SR))/SR
 hz=lambda m:440*2**((m-69)/12)
 def filt(x,lo,hi,p=4): n=x.shape[-1]; f=np.fft.rfftfreq(n,1/SR); return np.fft.irfft(np.fft.rfft(x)/(1+(lo/np.maximum(f,1e-3))**p)/(1+(f/hi)**p),n)
@@ -15,7 +15,7 @@ def put(k,x,t,g=1.,p=0.,rev=0.):
     x=x[:,:N-i]; a=(p+1)*np.pi/4; a=np.stack([x[0]*np.cos(a)*1.414,x[-1]*np.sin(a)*1.414])*g; B[k][:,i:i+a.shape[1]]+=a; SEND[:,i:i+a.shape[1]]+=a*rev
 # 和音: Dm9 / B♭maj7 / Gm9 / A7  (低音, 上の音)
 DM,BB,GM,A7=(38,(53,57,60,64)),(34,(53,57,62,65)),(31,(53,58,62,65)),(33,(52,55,61,64))
-CH=[DM,A7,DM,BB,GM,A7,DM,BB,GM,A7,BB,GM,A7,DM,BB,GM,DM,DM]
+CH=[DM,A7,DM,GM,A7,DM,BB,GM,BB,A7,DM,BB,GM,DM,DM]
 def saw(f,t,h=18): return sum(np.sin(2*np.pi*f*k*t+k*k*.7)/k for k in range(1,h+1) if f*k<9000)
 def stab(notes,d,cut):
     """ハウスのオルガン+のこぎり波の短い和音。cut=明るさ"""
@@ -69,20 +69,19 @@ put('hat',(rng.random(N)>.99993)*rng.uniform(-1,1,N),0,.10); put('pad',noise(DUR
 # 冒頭: 完成映像。深いキックと和音、そのまま逆再生で巻き戻る
 drums(0,3); low(0); keys(0,.55,.62); wide(0,900,.34); lead(0,.24); drums(1,2,4); low(1,.5,3)
 rv=rhodes(DM[1],1.5,.4)+np.pad(pad(DM[1],2.1,1000),((0,0),(0,0)))*.6; rv=rv[:,::-1][:,-round(1.45*SR):]; put('chord',rv*np.linspace(.1,1,rv.shape[1])**1.6,2.52,.60,0,.4)
-# 駅: 和音と空気だけで始まり、キック→低音→シェイカー→手拍子
-for b,c in((2,600),(3,700),(4,800),(5,900)): wide(b,c,.42); keys(b,.25+.07*(b-2),.46,pat=((0,1.5),) if b<4 else ((0,.85),(10,.55)))
-put('bass',sub(38,1.2),4.,.38); lead(2,.16); drums(3,1); low(4,.50); drums(4,2); low(5); drums(5,3,14); lead(5,.16,1)
-# 機関車: 4小節の進行が回る、いちばん落ち着いたグルーヴ
-for b in(6,7,8,9): drums(b,3); low(b); keys(b,.45,.60); wide(b,900,.30); lead(b,.20,b)
+# 駅: 和音と空気だけで始まり、キック→低音→手拍子
+for b,c in((2,650),(3,780),(4,900)): wide(b,c,.42); keys(b,.25+.09*(b-2),.46,pat=((0,1.5),) if b<3 else ((0,.85),(10,.55)))
+put('bass',sub(38,1.2),4.,.38); lead(2,.16); drums(3,2); low(3,.50); drums(4,3,14); low(4); lead(4,.16,1)
+# 機関車と質感: いちばん落ち着いたグルーヴ
+for b in(5,6,7): drums(b,3); low(b); keys(b,.45,.60); wide(b,900,.30); lead(b,.20,b+1)
 # 照明: 太鼓を抜いて、灯りだけの静けさ。A7で汽笛を待つ
-for b,c in((10,800),(11,900),(12,1300)): wide(b,c,.56)
-keys(10,.3,.50,pat=((0,1.6),)); keys(11,.3,.50,pat=((0,1.6),)); lead(10,.20,0); lead(11,.18,1); put('bass',sub(34,1.5),20.,.36); put('bass',sub(31,1.5),22.,.36); put('bass',sub(33,1.3),24.,.28)
-n=T(1.9); put('hat',noise(1.9,400,5000)*(n/1.9)**2.6,24.08,.11,0,.4)
+wide(8,850,.56); wide(9,1250,.56); keys(8,.3,.50,pat=((0,1.6),)); lead(8,.20,0); put('bass',sub(34,1.5),16.,.36); put('bass',sub(33,1.3),18.,.28)
+n=T(1.5); put('hat',noise(1.5,400,5000)*(n/1.5)**2.6,18.48,.11,0,.4)
 # 完成映像: 全部戻るが、音色は丸いまま
-cr=T(2.4); put('hat',noise(2.4,2500,8000)*np.exp(-cr/.6),26.,.13,0,.5)
-for b in(13,14,15): e=16 if b<15 else 14; drums(b,3,e); low(b,.58,e); keys(b,.60,.66,e); wide(b,1150,.38); lead(b,.25,b-13,e)
+cr=T(2.4); put('hat',noise(2.4,2500,8000)*np.exp(-cr/.6),20.,.13,0,.5)
+for b in(10,11,12): e=16 if b<12 else 14; drums(b,3,e); low(b,.58,e); keys(b,.60,.66,e); wide(b,1150,.38); lead(b,.25,b,e)
 # 最後の和音と余韻
-put('kick',K,32.,.9); kicks.append(32.); put('bass',sub(38,1.5)*np.linspace(1,0,round(1.6*SR))**1.3,32.,.50); put('chord',rhodes((50,)+DM[1]+(69,),2.0,.5),32.,.75,0,.7); put('pad',pad((50,)+DM[1],2.5,900),32.,.40,0,.5); put('lead',rhodes((77,),1.2,.3),32.375,.16,.2,.8)
+Z=26.; put('kick',K,Z,.9); kicks.append(Z); put('bass',sub(38,1.5)*np.linspace(1,0,round(1.6*SR))**1.3,Z,.50); put('chord',rhodes((50,)+DM[1]+(69,),2.0,.5),Z,.75,0,.7); put('pad',pad((50,)+DM[1],2.5,900),Z,.40,0,.5); put('lead',rhodes((77,),1.2,.3),Z+.375,.16,.2,.8)
 # まとめ: キックが鳴る瞬間に他を沈ませる(ハウスの「うねり」)、残響、質感の場面のフィルター
 duck=np.ones(N)
 for k in kicks: i=round(k*SR); t=T(.34)[:N-i]; duck[i:i+len(t)]=np.minimum(duck[i:i+len(t)],1-(1-np.clip(t/.30,0,1)**1.6)*np.minimum(1,1-.0*t))
@@ -90,8 +89,8 @@ dk=lambda a:1-a*(1-duck)
 m=round(2.2*SR); t=np.arange(m)/SR; L=1<<int(np.ceil(np.log2(N+m))); wet=[]
 for c in(0,1): ir=filt(rng.standard_normal(m),220,4200,2.)*np.exp(-t/.48); ir[:round(.018*SR)]=0; ir/=np.sqrt((ir**2).sum()); wet.append(np.fft.irfft(np.fft.rfft(SEND[c],L)*np.fft.rfft(ir,L),L)[:N])
 Y=B['kick']*.50+B['bass']*.42*dk(.70)+B['chord']*.95*dk(.42)+B['pad']*.95*dk(.55)+B['hat']*2.0*dk(.2)+B['perc']*.85+B['lead']*.44*dk(.25)+np.stack(wet)*.55*dk(.45)
-u=np.clip((TT-18.3)/1.6,0,1); on=((TT>=18)&(TT<20)); lo=np.stack([filt(c,20,380,2.) for c in Y]); w=np.where(on,np.clip((TT-18)/.05,0,1)*(1-u**1.3),0); Y=Y*(1-w)+lo*w*1.1
-Y=np.stack([filt(c,30,9500,2.) for c in Y]); Y=Y*.36/np.sqrt((Y[:,26*SR:31*SR]**2).mean())*.60; Y=np.tanh(Y*1.3)/1.3*np.clip((DUR-TT)/.9,0,1)      # 高音を丸めて、まろやかに歪ませる
+u=np.clip((TT-14.3)/1.6,0,1); on=((TT>=14)&(TT<16)); lo=np.stack([filt(c,20,380,2.) for c in Y]); w=np.where(on,np.clip((TT-14)/.05,0,1)*(1-u**1.3),0); Y=Y*(1-w)+lo*w*1.1
+Y=np.stack([filt(c,30,9500,2.) for c in Y]); Y=Y*.36/np.sqrt((Y[:,20*SR:25*SR]**2).mean())*.60; Y=np.tanh(Y*1.3)/1.3*np.clip((DUR-TT)/.9,0,1)      # 高音を丸めて、まろやかに歪ませる
 if __name__=='__main__':
     with wave.open(sys.argv[1],'wb') as f: f.setnchannels(2); f.setsampwidth(2); f.setframerate(SR); f.writeframes((np.clip(Y.T,-1,1)*32767).astype('<i2').tobytes())
     print('peak',abs(Y).max()); [print(f'{k:6s}',[round(float(20*np.log10(np.sqrt((b[:,i:i+2*SR]**2).mean())+1e-5))) for i in range(0,N,2*SR)]) for k,b in {**B,'計':Y}.items()]

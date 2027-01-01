@@ -183,4 +183,8 @@ if __name__=='__main__':
         if SHOT=='B':
             for o in AL:
                 if top(o).type!='EMPTY' and NM(o) not in('rail','railtop','grid'): o.color=(*[.07+.42*c for c in col(o)],1)
-        for i in range(*rng_): {'A':shot_A,'B':shot_B,'D':shot_D}[SHOT](i); go(f'{D_}/{SHOT}_{i:04d}.png')
+        TS=eval(os.environ.get('TS','1'))      # 再生を速める倍率(例 TS=4/3)。間の時刻を描き直すので、コマ落ちせず滑らか
+        for i in range(*rng_):
+            p=f'{D_}/{SHOT}_{i:04d}.png'
+            if os.path.exists(p): continue
+            {'A':shot_A,'B':shot_B,'D':shot_D}[SHOT](i if TS==1 else i*TS); go(p)
