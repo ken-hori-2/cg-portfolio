@@ -21,6 +21,7 @@ src=rep(src,"M('MULTIPLY',low,lf),0.75)","M('MULTIPLY',low,lf),0.30)")   # 水�
 src=rep(src,"(HERO[1],7.4,14.4))","(HERO[1],7.4,14.4),(HERO[1],-7.6,24.5),(HERO[0],7.9,25.5))")    # 鳥居の横の木(冬は裸木、春は桜)
 src=rep(src,'fr=rng.uniform(.006,.0135,NFk)','fr=rng.uniform(.006,.0135,NFk)*(1+1.0*(depth>16))')   # 遠い雪だけ大きめに(近くを大きくすると米粒に見える)
 src=rep(src,'dict(summer=4.2).get(SE,1.5)','dict(summer=4.2).get(SE,6.)')                                  # 6mより近い雪は消す
+src=rep(src,'spring=[(.80,.42,.52),(.90,.62,.70),(.95,.80,.84)]','spring=[(.90,.60,.68),(.95,.77,.82),(.97,.90,.92)]')   # 桜は淡い色。濃いと、ただのピンクの木に見える
 sys.argv=['seasons.py',SEASON,OUT,str(W),str(H),str(SPP),'0','0','1']
 G={'__file__':SRC+'/seasons.py','__name__':'seasons'}; exec(compile(src,SRC+'/seasons.py','exec'),G)
 bpy,S,R,C,cam,cd,np=(G[k] for k in('bpy','S','R','C','cam','cd','np'))
@@ -33,14 +34,72 @@ for x,y,sc in((-.60,5.95,.17),(-.44,6.12,.09),(-.78,6.35,.13),(-.33,5.98,.05),(.
     put(G['RK'][rr.integers(len(G['RK']))],x,y,max(hz(x,y),-.10)-.12*sc,sc,rr.random()*6.28,.12)
 GR_=G['scans']('grass_medium_01',(1.5,1.15,.75) if G['WIN'] else (1,1,1),.55 if G['WIN'] else 1,.8,.3,False)
 for x,y,sc in((-.62,5.72,.55),(-.52,5.80,.42),(-.74,5.95,.6),(.66,5.90,.5),(.76,6.02,.6),(.58,6.02,.35)): put(GR_[rr.integers(len(GR_))],x,y,hz(x,y)-.03,sc,rr.random()*6.28,.1)
+# ---------- 左右から水の上へ伸びる枝(形は全季節で同じ。春だけ花が付く) ----------
+def bough(root,aim,seed):
+    r=np.random.default_rng(seed); V,F,tips=[],[],[]; n=[0]
+    def limb(p,d,l,rad,dep):
+        m=7; k=max(5,9-dep); pts=[p]; q,dd=p.copy(),d/np.linalg.norm(d)
+        for _ in range(m-1):
+            dd=dd+r.normal(0,.13,3)+np.array([0,0,-.035*dep]); dd/=np.linalg.norm(dd); q=q+dd*l/(m-1); pts.append(q)
+        u=np.cross(dd,[.3,.5,.8]); u/=np.linalg.norm(u); w=np.cross(dd,u); th=np.arange(k)*2*np.pi/k; ring=np.cos(th)[:,None]*u+np.sin(th)[:,None]*w
+        for j,q in enumerate(pts): V.append(q+ring*rad*(1-.55*j/(m-1)))
+        for j in range(m-1):
+            for e in range(k): F.append((n[0]+j*k+e,n[0]+j*k+(e+1)%k,n[0]+(j+1)*k+(e+1)%k,n[0]+(j+1)*k+e))
+        n[0]+=m*k
+        if dep>=2: tips.extend(pts[2:])
+        if dep<4:
+            for c in range(3 if dep<2 else 2):
+                nd=dd+r.normal(0,.50,3); limb(pts[-1] if c==0 else pts[r.integers(2,m-1)],nd,l*r.uniform(.58,.80),rad*.55,dep+1)
+    limb(np.array(root,float),np.array(aim,float),1.7,.055,0); return np.concatenate(V),np.array(F),np.array(tips)
+def blossoms(tips,seed,num=1500):
+    """5枚の花びら(先に切れ込み)の花。中心ほど濃い"""
+    r=np.random.default_rng(seed); c=tips[r.integers(0,len(tips),num//5)]; c=np.repeat(c,5,0)+r.normal(0,.045,(num//5*5,3)); n=len(c)
+    P=[(0,.10,.0,0),(-.42,.62,.16,.6),(-.24,1.0,.22,1),(0,.86,.20,1),(.24,1.0,.22,1),(.42,.62,.16,.6)]; v,f,t=[],[],[]
+    for k in range(5):
+        a=2*math.pi*k/5; o=len(v)
+        for x,y,z,q in P: v.append((x*math.cos(a)-y*math.sin(a),x*math.sin(a)+y*math.cos(a),z)); t.append(q)
+        f+=[(o,o+1,o+2),(o,o+2,o+3),(o,o+3,o+4),(o,o+4,o+5)]
+    v,f,t=np.array(v),np.array(f),np.array(t); R3=G['rot'](r.normal(0,1.1,n),r.normal(0,1.1,n),r.random(n)*6.28); sz=r.uniform(.026,.036,n)
+    Q=(np.einsum('nij,kj->nki',R3,v)*sz[:,None,None]+c[:,None]).reshape(-1,3); return Q,(f[None]+np.arange(n)[:,None,None]*len(v)).reshape(-1,3),np.tile(t,n)
+def _petal(N,L):
+    a=N('ShaderNodeAttribute'); a.attribute_name='edge'; c=G['ramp'](N,L,a.outputs['Fac'],[(0,(.72,.16,.28)),(.45,(.95,.68,.76)),(1,(.98,.90,.93))])
+    d=N('ShaderNodeBsdfDiffuse'); t=N('ShaderNodeBsdfTranslucent'); m=N('ShaderNodeMixShader'); L(c,d.inputs[0]); L(c,t.inputs[0]); m.inputs[0].default_value=.55; L(d.outputs[0],m.inputs[1]); L(t.outputs[0],m.inputs[2]); return m.outputs[0]
+if SEASON=='spring': PETAL=G['material']('petal',_petal)
+for sd,root,aim in((31,(-4.3,12.6,2.9),(1,-.05,.16)),(44,(4.5,12.9,3.1),(-1,-.08,.14)),(52,(-4.4,14.5,3.9),(1,-.1,.05)),(63,(4.6,15.0,4.0),(-1,-.1,.05))):
+    v,f,tips=bough(root,aim,sd); G['mesh']('bough',v,f,G['BARK'])
+    if SEASON=='spring':
+        v,f,q=blossoms(tips,sd,3600); o=G['mesh']('blossom',v,f,PETAL,False); at=o.data.attributes.new('edge','FLOAT','POINT'); at.data.foreach_set('value',q.astype(np.float32))
+if SEASON=='spring':                                                       # 水面は花の影の側を映すので、手前の下から淡く照らす(影ありだと地面に遮られて届かない)
+    fl=bpy.data.lights.new('fill','SUN'); fl.energy=3.0; fl.color=(1,.90,.92); fl.use_shadow=False; fo=bpy.data.objects.new('fill',fl); fo.rotation_euler=(math.radians(112),0,0); S.collection.objects.link(fo)
+    only=bpy.data.collections.new('flowers_only'); fo.light_linking.receiver_collection=only                          # 石や鳥居まで白く飛ばさない
+    for o in S.objects:
+        if o.type=='MESH' and (o.data in G['HERO'] or o.data in G['BROAD'] or o.name.startswith('blossom')): only.objects.link(o)
+# ---------- 波紋(水面の傾きに足す。base と reflect で同じ形) ----------
+wt=G['WATER'].node_tree; _n,_l=wt.nodes.new,wt.links.new; RIP=(.06,6.22)
+def mth(op,a,b=None):
+    n=_n('ShaderNodeMath'); n.operation=op
+    for k,x in enumerate((a,b)):
+        if x is None: continue
+        if isinstance(x,(int,float)): n.inputs[k].default_value=x
+        else: _l(x,n.inputs[k])
+    return n.outputs[0]
+ge=_n('ShaderNodeNewGeometry'); sx=_n('ShaderNodeSeparateXYZ'); _l(ge.outputs['Position'],sx.inputs[0])
+dist=mth('SQRT',mth('ADD',mth('POWER',mth('SUBTRACT',sx.outputs[0],RIP[0]),2.),mth('POWER',mth('SUBTRACT',sx.outputs[1],RIP[1]),2.)))
+RT=_n('ShaderNodeValue'); RA=_n('ShaderNodeValue'); off=mth('SUBTRACT',dist,RT.outputs[0])                          # RT=輪の半径(m) RA=高さ
+env=mth('EXPONENT',mth('MULTIPLY',mth('POWER',mth('ABSOLUTE',mth('DIVIDE',off,.13)),2.),-1.)); wav=mth('MULTIPLY',mth('MULTIPLY',mth('COSINE',mth('MULTIPLY',off,2*math.pi/.095)),env),RA.outputs[0])
+bp=_n('ShaderNodeBump'); bp.inputs['Strength'].default_value=1; bp.inputs['Distance'].default_value=1; _l(wav,bp.inputs['Height'])
+old=[l for l in wt.links if l.to_socket.name=='Normal' and l.to_node.type in('FRESNEL','BSDF_GLOSSY','BSDF_ANISOTROPIC')]; _l(old[0].from_socket,bp.inputs['Normal'])
+for q in [l.to_socket for l in old]: _l(bp.outputs[0],q)
+DROP=-.75                                                                                # しずくが落ちる時刻(秒)。静止画では少し広がった所
 def setframe(i):
     t=i/24; p=Vector((0,CAMY0+.25*t,CAMZ+.006*math.sin(2*math.pi*t/1.75))); cam.location=p
     cam.rotation_euler=(math.pi/2-math.atan((.5-HORIZON)*36/LENS),0,0); cd.lens=LENS; cd.dof.focus_distance=GATE-p.y; cd.dof.aperture_fstop=4
     G['FO'].data.vertices.foreach_set('co',G['cull'](G['flakes'](t+3),p).ravel()); G['FO'].data.update()
     for l,h in G['LAMPS']: l.energy=G['CFG']['lamp']*(1+.10*math.sin(7*t+h)+.06*math.sin(17.3*t+h*2))
     for sock,k in G['WAVE']: sock.default_value=t*k
+    u=t-DROP; RT.outputs[0].default_value=max(.34*u,0); RA.outputs[0].default_value=.0011*math.exp(-u/1.4) if u>0 else 0
 # ---------- 水の材質を、反射とそれ以外に分ける ----------
-wt=G['WATER'].node_tree; nd=wt.nodes
+nd=wt.nodes
 gl=next(n for n in nd if n.type in('BSDF_GLOSSY','BSDF_ANISOTROPIC')); fogmix=next(l.to_node for l in wt.links if l.from_node.type=='EMISSION'); fog=next(n for n in nd if n.type=='EMISSION')
 V=S.view_layers[0]; BLACK=(0,0,0,1)
 if MODE=='base':
