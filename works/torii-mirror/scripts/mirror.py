@@ -75,7 +75,7 @@ if SEASON=='spring':                                                       # 水
     for o in S.objects:
         if o.type=='MESH' and (o.data in G['HERO'] or o.data in G['BROAD'] or o.name.startswith('blossom')): only.objects.link(o)
 # ---------- 波紋(水面の傾きに足す。base と reflect で同じ形) ----------
-wt=G['WATER'].node_tree; _n,_l=wt.nodes.new,wt.links.new; RIP=(.06,6.22)
+wt=G['WATER'].node_tree; _n,_l=wt.nodes.new,wt.links.new; RIP=(.06,6.45)
 def mth(op,a,b=None):
     n=_n('ShaderNodeMath'); n.operation=op
     for k,x in enumerate((a,b)):
@@ -90,13 +90,25 @@ env=mth('EXPONENT',mth('MULTIPLY',mth('POWER',mth('ABSOLUTE',mth('DIVIDE',off,.1
 bp=_n('ShaderNodeBump'); bp.inputs['Strength'].default_value=1; bp.inputs['Distance'].default_value=1; _l(wav,bp.inputs['Height'])
 old=[l for l in wt.links if l.to_socket.name=='Normal' and l.to_node.type in('FRESNEL','BSDF_GLOSSY','BSDF_ANISOTROPIC')]; _l(old[0].from_socket,bp.inputs['Normal'])
 for q in [l.to_socket for l in old]: _l(bp.outputs[0],q)
-DROP=-.75                                                                                # しずくが落ちる時刻(秒)。静止画では少し広がった所
+DROP=2.0                                                                                 # 雪(水面の中では花びら)が水面に着く時刻(秒)
+# ---------- 落ちてくる1粒。現実では雪、反射の中では花びら。水面で出会う ----------
+def lit(name,col,power):
+    def f(N,L):
+        d=N('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(*col,1); e=N('ShaderNodeEmission'); e.inputs[0].default_value=(*col,1); e.inputs[1].default_value=power; a=N('ShaderNodeAddShader'); L(d.outputs[0],a.inputs[0]); L(e.outputs[0],a.inputs[1]); return a.outputs[0]
+    return G['material'](name,f)
+if G['WIN']:
+    v,f=G['ico'](3); k=1+.22*np.array([G['noise'].noise(Vector(q*2.2)) for q in v])[:,None]; one=G['mesh']('one',v*k*.017,f,lit('one_snow',(.86,.93,1),.62))
+elif SEASON=='spring':
+    P=np.array([(0,0,0),(-.36,.45,.10),(-.30,.90,.20),(0,.78,.12),(.30,.90,.20),(.36,.45,.10)]); one=G['mesh']('one',(P-[0,.45,.1])*.075,[(0,1,2),(0,2,3),(0,3,4),(0,4,5)],lit('one_petal',(1,.62,.74),1.1),False)
+else: one=None
 def setframe(i):
-    t=i/24; p=Vector((0,CAMY0+.25*t,CAMZ+.006*math.sin(2*math.pi*t/1.75))); cam.location=p
+    t=i/24; p=Vector((0,CAMY0+.11*t,CAMZ+.006*math.sin(2*math.pi*t/1.75))); cam.location=p
     cam.rotation_euler=(math.pi/2-math.atan((.5-HORIZON)*36/LENS),0,0); cd.lens=LENS; cd.dof.focus_distance=GATE-p.y; cd.dof.aperture_fstop=4
     G['FO'].data.vertices.foreach_set('co',G['cull'](G['flakes'](t+3),p).ravel()); G['FO'].data.update()
     for l,h in G['LAMPS']: l.energy=G['CFG']['lamp']*(1+.10*math.sin(7*t+h)+.06*math.sin(17.3*t+h*2))
     for sock,k in G['WAVE']: sock.default_value=t*k
+    if one:
+        q=max(DROP-t,0); one.location=(RIP[0]+.10*math.sin(2.6*q)*min(q,1),RIP[1]+.05*math.sin(1.9*q),.55*q+.002); one.rotation_euler=(.9*math.sin(2.3*q),.8*math.sin(1.7*q),1.5*q); one.hide_render=t>=DROP+.04
     u=t-DROP; RT.outputs[0].default_value=max(.34*u,0); RA.outputs[0].default_value=.0011*math.exp(-u/1.4) if u>0 else 0
 # ---------- 水の材質を、反射とそれ以外に分ける ----------
 nd=wt.nodes
@@ -108,6 +120,9 @@ if MODE=='base':
 else:
     fog.inputs[0].default_value=BLACK                                   # 霧で弱まる分だけ残す(霧の色は base 側にある)
     top=next(l.from_node for l in wt.links if l.to_node==fogmix and l.from_node.type=='MIX_SHADER')
+    dc=nd.new('ShaderNodeCameraData'); mr=nd.new('ShaderNodeMapRange'); wt.links.new(dc.outputs['View Distance'],mr.inputs[0])   # 遠くの水面は現実側のもやに溶かす(白い境目を防ぐ)
+    for a_,b_ in((1,22.),(2,70.),(3,1.),(4,.35)): mr.inputs[a_].default_value=b_
+    wt.links.new(mr.outputs[0],gl.inputs[0])
     k=nd.new('ShaderNodeEmission'); k.inputs[0].default_value=BLACK; wt.links.new(k.outputs[0],top.inputs[1])   # 水の中は黒
     for o in S.objects:
         if o.type=='MESH' and o.name!='water': o.visible_camera=False
