@@ -24,6 +24,7 @@
 ![制作過程版の流れ](docs/images/making_flow.jpg)
 
 決めたこと、つまずきと直し方、時間割は [docs/制作記録.md](docs/制作記録.md) にまとめた。
+別の題材で同じことをする手順は、Claude用スキル [realistic-landscape](../../.claude/skills/realistic-landscape/SKILL.md) にある。
 
 ## 作り直す
 
