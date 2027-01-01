@@ -94,7 +94,7 @@ def slab(name,P00,P10,P01,P11,th,seed,nu=90,nv=140,over=.10):
     u,v,F=grid(np.linspace(0,1,nu),np.linspace(0,1,nv)); A,B,C,D=[np.array(p,float) for p in(P00,P10,P01,P11)]
     lu=np.linalg.norm(B-A); lv=np.linalg.norm(C-A); du=np.minimum(u,1-u)*lu; dv=np.minimum(v,1-v)*lv; e=np.sqrt(np.clip(np.minimum(du,dv)/.28,0,1)*(2-np.clip(np.minimum(du,dv)/.28,0,1)))
     p=(A[None,None]*((1-u)*(1-v))[...,None]+B*(u*(1-v))[...,None]+C*((1-u)*v)[...,None]+D*(u*v)[...,None])
-    k=fbm(u*lu*.7+seed,v*lv*.7+seed*2,5)+(.16*(fbm(u*lu*5+seed,v*lv*5,5)-.45) if lv>8 else 0); p[...,2]+=th*e*(.55+.9*k)-.03; q=(fbm(u*lu*1.5+seed,v*lv*1.5,3)-.45)*over*2*(1-e); p[...,0]+=q*np.sign(u-.5); p[...,1]+=q*np.sign(v-.5)
+    k=fbm(u*lu*.7+seed,v*lv*.7+seed*2,5)+(.30*(fbm(u*lu*3+seed,v*lv*3,6)-.45)+.10*(fbm(u*lu*13,v*lv*13+seed,4)-.45) if lv>8 else 0); p[...,2]+=th*e*(.55+.9*k)-.03; q=(fbm(u*lu*1.5+seed,v*lv*1.5,3)-.45)*over*2*(1-e); p[...,0]+=q*np.sign(u-.5); p[...,1]+=q*np.sign(v-.5)
     return mesh(name,p.reshape(-1,3),F,SNOW)
 # ---------- 線路と地形 ----------
 tc=lambda y:-.0045*np.maximum(np.asarray(y,float)-52,0)**2          # 線路の中心。奥で左へ曲がる
@@ -103,11 +103,11 @@ def height(x,y):
     h=.10-.05*np.exp(-((a-.44)/.09)**2)-.06*ss(.62,.8,a)*(1-ss(1.05,1.35,a))        # フランジ溝とレール脇
     h=h+.42*ss(1.35,2.3,a)*(.7+.7*fbm(x*.5,y*.28,4))                                  # 除雪の土手
     h=h+(.9*fbm(x*.10+5,y*.10,5)+.25*fbm(x*.5+1,y*.5,4)-.45)*ss(2.6,7,a)
-    h=h+ss(9,60,-X)*24*(.7+.6*fbm(x*.02,y*.02,4))+ss(15,70,X)*28*(.7+.6*fbm(x*.02+9,y*.02,4))+ss(95,260,y)*46*(.6+.8*fbm(x*.012,y*.012,5))
+    h=h+ss(9,60,-X)*24*(.7+.6*fbm(x*.02,y*.02,4))+ss(15,70,X)*28*(.7+.6*fbm(x*.02+9,y*.02,4))+(ss(95,260,y)*46+ss(110,250,-y)*40)*(.6+.8*fbm(x*.012,y*.012,5))*ss(5,34,a)
     return h+.035*(fbm(x*2.4,y*2.4,4)-.45)*ss(.75,1.6,a)+.012*(fbm(x*9,y*9,3)-.45)
-X,Y,F=grid(np.linspace(-7,5,801),np.linspace(-9,30,1501)); mesh('near',np.stack([X,Y,height(X,Y)],-1).reshape(-1,3),F,SNOW)
-X,Y,F=grid(np.concatenate([np.linspace(-150,-30,121),np.linspace(-29.7,20,320),np.linspace(20.5,150,130)]),np.concatenate([np.linspace(-40,130,680),np.linspace(131,330,130)])); H=height(X,Y); H=np.where((X>-6.8)&(X<4.8)&(Y>-8.8)&(Y<29.8),H-.5,H); mesh('land',np.stack([X,Y,H],-1).reshape(-1,3),F,SNOW)
-ys=np.concatenate([np.arange(-12,52,4.),np.arange(52,150,2.)])
+X,Y,F=grid(np.linspace(-7,5,801),np.linspace(-9,36,1700)); mesh('near',np.stack([X,Y,height(X,Y)],-1).reshape(-1,3),F,SNOW)
+X,Y,F=grid(np.concatenate([np.linspace(-150,-30,121),np.linspace(-29.7,20,320),np.linspace(20.5,150,130)]),np.concatenate([np.linspace(-300,-41,150),np.linspace(-40,130,680),np.linspace(131,330,130)])); H=height(X,Y); H=np.where((X>-6.8)&(X<4.8)&(Y>-8.8)&(Y<35.8),H-.5,H); mesh('land',np.stack([X,Y,H],-1).reshape(-1,3),F,SNOW)
+ys=np.concatenate([np.arange(-260,52,4.),np.arange(52,150,2.)])
 def sweep(sec,off):   # 断面をレールに沿って伸ばす
     v=[];m=len(sec)
     for y in ys:
@@ -136,8 +136,9 @@ def psnow(X,Y,fine=False):
         ins=1-ss(.86,1.06,r); tread=.0055*np.sign(np.sin(w*2*math.pi/.030+np.abs(u)*18))*(1-ss(.6,.9,r)); rim=np.exp(-((r-1.24)/.16)**2)*(.005+.012*vn(X[m]*32,Y[m]*32)); drag=.035*np.exp(-(u/.045)**2-((w+.26)/.10)**2)
         base=PT+.055+.02*vn(X[m]*4,Y[m]*4); Z[m]=np.where(dry[m]<.6,Z[m]*(1-ins)+(np.maximum(np.minimum(base,Z[m]-.02),Z[m]-.062)+tread)*ins+rim-drag*(1-ins),Z[m])
     return Z
-X,Y,F=grid(np.linspace(1.53,11,420),np.linspace(PY0,PY1,1800)); Z=psnow(X,Y); Z=np.where((X<4.55)&(Y>9.2)&(Y<18.9),Z-.25,Z); mesh('psnow',np.stack([X,Y,Z],-1).reshape(-1,3),F,SNOW)
+X,Y,F=grid(np.linspace(1.53,11,420),np.linspace(PY0,PY1,1800)); Z=psnow(X,Y); Z=np.where((X<4.55)&(((Y>9.2)&(Y<18.9))|((Y>27.2)&(Y<33.9))),Z-.25,Z); mesh('psnow',np.stack([X,Y,Z],-1).reshape(-1,3),F,SNOW)
 X,Y,F=grid(np.linspace(1.53,4.66,440),np.concatenate([np.linspace(9,13.5,640),np.linspace(13.51,19,420)])); Z=psnow(X,Y,True); mesh('pfine',np.stack([X,Y,Z],-1).reshape(-1,3),F,SNOW)
+X,Y,F=grid(np.linspace(1.53,4.66,400),np.linspace(27,34,800)); Z=psnow(X,Y,True); mesh('pfine2',np.stack([X,Y,Z],-1).reshape(-1,3),F,SNOW)
 def lumps(name,n,pos,s0,s1,seed):   # 砕けた雪の粒
     r=np.random.default_rng(seed); th=np.linspace(0,np.pi,8); v,f=tube([(max(math.sin(t),1e-3),-math.cos(t)) for t in th],'z',n=11); p=pos(r,n); sc=s0+(s1-s0)*r.random(n)**4; V=v[None]*sc[:,None,None]*r.uniform(.6,1.2,(n,1,3))*(1+.30*(vn(v[None,:,0]*1.1+r.random((n,1))*90+v[None,:,2],v[None,:,1]*1.1+r.random((n,1))*90)-.5))[...,None]; a=r.random(n)*6.28
     V=np.stack([V[...,0]*np.cos(a)[:,None]-V[...,1]*np.sin(a)[:,None],V[...,0]*np.sin(a)[:,None]+V[...,1]*np.cos(a)[:,None],V[...,2]],-1)+(p+np.stack([0*sc,0*sc,sc*.1],1))[:,None]; return mesh(name,V.reshape(-1,3),(f[None]+np.arange(n)[:,None,None]*len(v)).reshape(-1,4),SNOW)
@@ -169,7 +170,7 @@ for z in np.arange(PT-.05,top-.1,.19):   # 羽重ねの横板
             cur=b
     x0=BX0+.02; w=(z-1)
 for z in np.arange(PT-.05,4.2,.19): cl.append(box(x0,BX1,BY0-.024,BY0,z,z+.185)) if z<top-.15 else None
-add('clap',cl,WALL,.003); bt=[]
+cl+=[box(x0,BX1,BY1,BY1+.024,z,z+.185) for z in np.arange(PT-.05,top-.15,.19)]; add('clap',cl,WALL,.003); bt=[]
 for y in np.arange(BY0+.05,BY1,.47):
     z=[(z0,z1) for a,b,z0,z1 in op if a-.02<y<b+.02]
     for u0,u1 in ([(PT-.05,z[0][0]),(z[0][1],top)] if z else [(PT-.05,top)]):
@@ -233,13 +234,17 @@ def text(s,loc,size,mat,rot):
     c=bpy.data.curves.new('t','FONT'); c.body=s; c.font=FONT; c.size=size; c.align_x='CENTER'; c.align_y='CENTER'; c.extrude=.002; o=bpy.data.objects.new('t',c); o.location=loc; o.rotation_euler=rot; c.materials.append(mat); COL.objects.link(o)
 SY=10.4; add('sign',[box(3.05,4.55,SY,SY+.05,PT+1.05,PT+1.85)],WHITE,.01); add('signleg',[box(x-.045,x+.045,SY+.05,SY+.14,PT-.1,PT+1.95) for x in(3.2,4.4)]+[box(3.0,4.6,SY-.02,SY+.07,PT+1.84,PT+1.90)],WOOD,.006); slab('signsnow',(2.98,SY-.09,PT+1.91),(4.62,SY-.09,PT+1.91),(2.98,SY+.15,PT+1.91),(4.62,SY+.15,PT+1.91),.17,8,60,14,.02)
 R3=(H90,0,0); text('ゆきまち',(3.8,SY-.004,PT+1.60),.25,INK,R3); text('雪 待',(3.8,SY-.004,PT+1.36),.13,INK,R3); light('POINT',(3.8,SY-.7,PT+2.15),5,WARM,shadow_soft_size=.05); add('signline',[box(3.08,4.52,SY-.004,SY,PT+1.215,PT+1.25)],REDP); text('しらはね        つきみさわ',(3.8,SY-.004,PT+1.13),.085,INK,R3)
-be=scans('painted_wooden_bench',val=.55,sat=.55,tint=(.8,.85,.8),snowy=False)[0]
+_sc=kit.snowcap
+def _old(N,L,o,lo,hi):
+    n=nz(N,L,7,11,.75); d=N('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(.20,.165,.13,1); m=N('ShaderNodeMixShader'); L(ramp(N,L,n.outputs[0],[(.52,(0,0,0)),(.60,(.8,)*3)]),m.inputs[0]); L(o,m.inputs[1]); L(d.outputs[0],m.inputs[2]); return _sc(N,L,m.outputs[0],.96,1.10)
+kit.snowcap=_old
+be=scans('painted_wooden_bench',val=.55,sat=.55,tint=(.8,.85,.8),snowy=True)[0]; kit.snowcap=_sc
 for y in(17.,22.4,25.2): put(be,4.25,y,PT-.05,1.15,-H90,0)
 bk=scans('wooden_bucket_01',val=.7,snowy=False)[0]; put(bk,4.4,20.95,PT-.06,1.1,.5,0)
 gx,gy=-2.9,30.   # 腕木信号機
 add('sema',[tube([(.13,-.5),(.10,3.5),(.07,7.2),(.10,7.25),(.001,7.45)],'z',(gx,gy,0),14),box(gx-.16,gx-.13,gy-.02,gy+.02,0,6.8),box(gx+.13,gx+.16,gy-.02,gy+.02,0,6.8)]+[box(gx-.16,gx+.16,gy-.012,gy+.012,z,z+.025) for z in np.arange(.4,6.7,.36)],IRON,0,True)
 add('arm',[box(gx-1.15,gx+.12,gy-.10,gy-.07,6.25,6.50)],REDP,.004); add('armw',[box(gx-.95,gx-.80,gy-.105,gy-.10,6.25,6.50)],WHITE); add('siglamp',[cyl(.085,-.14,-.10,'y',(gx+.20,gy,6.37),18)],RLAMP); light('POINT',(gx+.2,gy-.3,6.37),9,(1,.05,.02),shadow_soft_size=.08)
-po=[];wi=[];px_=lambda y:float(tc(y))-5.2; YS=np.arange(-26,150,24.)
+po=[];wi=[];px_=lambda y:float(tc(y))-5.2; YS=np.arange(-194,150,24.)
 for y in YS:
     x=px_(y); g=float(height(np.array(x),np.array(y))); po+=[tube([(.15,-1),(.11,7.6),(.001,7.65)],'z',(x,y,g),12)]+[box(x-.75,x+.75,y-.05,y+.05,g+z,g+z+.1) for z in(6.5,7.1)]
     slab('ps',(x-.77,y-.07,g+7.2),(x+.77,y-.07,g+7.2),(x-.77,y+.07,g+7.2),(x+.77,y+.07,g+7.2),.13,y,40,8,.01)
@@ -278,18 +283,34 @@ for z in(2.0,2.32,2.64): HR+=pi([(-.98,1.36,z-.55),(-.80,1.36,z-.55)],.014)
 sn=[slab('ts1',(-1.32,.10,1.27),(1.32,.10,1.27),(-1.32,.32,1.27),(1.32,.32,1.27),.10,3,90,14,.02),slab('ts2',(-.62,1.52,3.50),(.62,1.52,3.50),(-.62,1.98,3.50),(.62,1.98,3.50),.10,4,50,18,.02),slab('ts3',(-1.42,2.4,1.59),(-.9,2.4,1.59),(-1.42,8,1.59),(-.9,8,1.59),.11,5,20,120,.02),slab('ts4',(.9,2.4,1.59),(1.42,2.4,1.59),(.9,8,1.59),(1.42,8,1.59),.11,6,20,120,.02),slab('ts5',(-1.0,.35,1.31),(1.0,.35,1.31),(-1.0,1.1,1.31),(1.0,1.1,1.31),.14,9,60,26,.03)]
 st_+=[box(s*1.12-.02,s*1.12+.02,2.5,7.1,.80,.90) for s in(-1,1)]+[box(s*1.16-.015,s*1.16+.015,1.9,3.9,.95,1.01) for s in(-1,1)]+[box(-1.31,-1.27,1.5,2.4,1.7,1.72)]+[cyl(.018,1.5,7.8,'y',(s*.90,0,2.72),8) for s in(-1,1)]
 add('loco1',I,IRON,.012); add('loco2',sm,IRON,0,True); add('loco3',st_,STEEL); add('hrail',HR,STEEL,0,True); add('headl',[cyl(.175,0,.02,'y',(0,1.16,3.34),28)],HEAD); add('plate',[box(-.36,.36,1.235,1.25,2.36,2.52)],INK); text('No. 7',(0,1.23,2.44),.15,STEEL,R3); add('red',[box(-1.32,1.32,.10,.125,1.14,1.22)],REDP)
-bo=[];cg=[];rfv=[]
-for k in range(3):
-    y0=17+k*18.6; bo+=[box(-1.38,1.38,y0,y0+18,.95,1.95),box(-1.38,1.38,y0,y0+18,2.75,3.3),box(-1.3,1.3,y0+.02,y0+17.98,1.9,1.92)]; cg.append(box(-1.33,1.33,y0+.05,y0+17.95,1.95,2.75)); bo+=[box(-1.385,1.385,y-.22,y+.22,1.95,2.75) for y in np.linspace(y0,y0+18,13)]
+CARS=[]
+def car(last):
+    before=set(bpy.data.objects); y0=0; bo=[box(-1.38,1.38,y0,y0+18,.95,1.95),box(-1.38,1.38,y0,y0+18,2.75,3.3)]; cg=[box(-1.33,1.33,y0+.12,y0+17.88,1.95,2.75)]; bo+=[box(-1.385,1.385,y-.22,y+.22,1.95,2.75) for y in np.linspace(.22,17.78,13)]
+    bo+=[box(-.42,.42,-.06,0,1.05,3.05),box(-.42,.42,18,18.06,1.05,3.05)]
     for i in range(12): bo.append((np.array([(x,y,zz(x)-.1+d) for d in(-.04,0) for x,y in((rf[i],y0-.1),(rf[i+1],y0-.1),(rf[i+1],y0+18.1),(rf[i],y0+18.1))]),BF))
-    rfv+=[cyl(.42,-.06,.06,'x',(s*.6,y0+d,.58),20) for s in(-1,1) for d in(1.8,3.9,14.1,16.2)]
-add('coach',bo,COACH,.01); add('cglass',cg,CGLASS); add('cwheel',rfv,IRON,0,True)
+    add('coach',bo,COACH,.01); add('cglass',cg,CGLASS); add('cwheel',[cyl(.42,-.06,.06,'x',(s_*.6,d,.58),20) for s_ in(-1,1) for d in(1.8,3.9,14.1,16.2)]+[box(-1.1,1.1,a,b,.5,.95) for a,b in((1.2,4.5),(13.5,16.8),(6,11))],IRON)
+    slab('csnow',(-1.2,.05,3.40),(1.2,.05,3.40),(-1.2,17.95,3.40),(1.2,17.95,3.40),.20,int(9+last),30,160,.03)
+    if last:
+        add('rwin',[box(sx*.88-.24,sx*.88+.24,18.0,18.012,1.98,2.68) for sx in(-1,1)]+[box(-.24,.24,18.06,18.07,2.05,2.75)],CGLASS); add('tl',[cyl(.095,0,.03,'y',(sx*1.10,18.10,1.42),20) for sx in(-1,1)],RLAMP); add('tlb',[tube([(.095,.10),(.125,.13),(.125,-.12),(.001,-.14)],'y',(sx*1.10,18.0,1.42),20) for sx in(-1,1)]+[box(-1.3,1.3,18,18.12,.72,1.0),cyl(.14,18.05,18.4,'y',(0,0,.86),14)]+[box(sx*.55-.015,sx*.55+.015,18.08,18.11,1.1,2.4) for sx in(-1,1)],IRON,0,True)
+        for sx in(-1,1): light('POINT',(sx*1.1,18.45,1.42),13,(1,.05,.02),shadow_soft_size=.1)
+    o=light('AREA',(1.62,9,2.35),32,(1,.62,.30),shape='RECTANGLE',size=.7,size_y=17); o.rotation_euler=(0,math.radians(-70),0)
+    e=bpy.data.objects.new('car',None); COL.objects.link(e)
+    for o in set(bpy.data.objects)-before-{e}: o.parent=e
+    CARS.append(e)
+for k in range(3): car(k==2)
+def rigid(o,yf,L,a=2.,b=2.):
+    """台車2点を線路上に置いて、車体の向きを決める"""
+    A=np.array([float(tc(yf+a)),yf+a]); B=np.array([float(tc(yf+L-b)),yf+L-b]); d=(B-A)/np.linalg.norm(B-A); p=A-d*a; o.location=(p[0],p[1],0); o.rotation_euler=(0,0,-math.atan2(d[0],d[1]))
+def consist(y0):
+    rigid(TR,y0,16)
+    for k,c in enumerate(CARS): rigid(c,y0+17+k*18.6,18,2.8,2.8)
 light('POINT',(0,8.9,2.2),25,(1,.35,.10),shadow_soft_size=.3)
 sp=light('SPOT',(0,.95,3.34),9000,(1,.88,.70),spot_size=math.radians(26),spot_blend=.8,shadow_soft_size=.12); sp.rotation_euler=(math.radians(-86.5),0,0)
 sp.rotation_euler=(Vector((0,-40,-2.6))).to_track_quat('-Z','Y').to_euler()
 fl=light('AREA',(0,-3.2,.35),190,(1,.80,.60),size=3.5); fl.rotation_euler=(math.radians(118),0,0); fl.visible_camera=False
 TR=bpy.data.objects.new('train',None); COL.objects.link(TR)
-for o in set(bpy.data.objects)-b0-{TR}: o.parent=TR
+for o in set(bpy.data.objects)-b0-{TR}:
+    if o.parent is None and o not in CARS: o.parent=TR
 # ---------- 蒸気・光芒: カメラを向く板 ----------
 def soft(kind):
     def f(N,L):
@@ -323,7 +344,8 @@ def vol(name,b,dens,col=(.985,.99,1),aniso=.1):
     else: L(d,v.inputs['Density'])
     o=N('ShaderNodeOutputMaterial'); L(v.outputs[0],o.inputs[1]); ob=add(name,[box(*b)],m); ob.visible_shadow=False; return ob
 def nz3(N,L,tc,sc,det=6,dist=.6):
-    n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=det; n.inputs['Roughness'].default_value=.62; n.inputs['Distortion'].default_value=dist; L(tc.outputs['Object'],n.inputs['Vector']); return n.outputs[0]
+    n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=det; n.inputs['Roughness'].default_value=.62; n.inputs['Distortion'].default_value=dist; mp=N('ShaderNodeMapping'); L(tc.outputs['Object'],mp.inputs[0]); L(mp.outputs[0],n.inputs['Vector']); FLOW.append(mp.inputs['Location']); return n.outputs[0]
+FLOW=[]
 def _plume(N,L,M,tc,sp):
     h=M('MAXIMUM',M('SUBTRACT',sp.outputs[2],3.72),0.); s_=M('POWER',M('DIVIDE',h,3.1),1.613); rad=M('MULTIPLY_ADD',M('POWER',s_,.75),1.35,.24)
     dx=M('DIVIDE',M('SUBTRACT',sp.outputs[0],M('MULTIPLY',M('POWER',s_,1.1),1.15)),rad); dy=M('DIVIDE',M('SUBTRACT',sp.outputs[1],M('MULTIPLY_ADD',s_,3.,2.38)),M('MULTIPLY_ADD',s_,.7,rad)); r=M('SQRT',M('ADD',M('MULTIPLY',dx,dx),M('MULTIPLY',dy,dy)))
@@ -335,14 +357,14 @@ def _vent(N,L,M,tc,sp):
 if 'B' in CAMS:
     VOLS+=[vol('plume',(-3,9,.8,26,3.72,13),_plume),vol('vent',(-4.4,4.4,-1.6,4.6,.05,2.4),_vent)]
     for o in VOLS: o.parent=TR
-    vol('haze',(-9,12,9.0,75,-.5,8.5),lambda *a:.0006,(.9,.94,1),.55)
+    vol('haze',(-9,12,*((-60,120) if os.environ.get('EKI_ANIM') else (9.0,75)),-.5,8.5),lambda *a:.0006,(.9,.94,1),.55)
     pl=light('POINT',(-.7,.3,4.6),150,(1,.80,.60),shadow_soft_size=.4); pl.parent=TR
     pc=light('AREA',(-9,4,13),2300,(.60,.76,1),size=6); pc.rotation_euler=(Vector((11,3,-6))).to_track_quat('-Z','Y').to_euler(); pc.parent=TR; lc=bpy.data.collections.new('steam_only'); [lc.objects.link(o) for o in VOLS]; pc.light_linking.receiver_collection=lc; pl.light_linking.receiver_collection=lc
 BB=[]
 def bill(me,loc,sc,col,a,rot=0): o=bpy.data.objects.new('bb',me); o.location=loc; o.scale=(sc,)*3; o.color=(*col,a); COL.objects.link(o); o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False; BB.append((o,rot)); return o
 def train(y0):
     for o,_ in BB: bpy.data.objects.remove(o)
-    BB.clear(); TR.location=(float(tc(y0)),y0,0); r=np.random.default_rng(11); x0=float(tc(y0))
+    BB.clear(); consist(y0); r=np.random.default_rng(11); x0=float(tc(y0))
     B_='B' in CAMS
     for i in range(0 if B_ else 46):   # 煙突から後方へ流れる煙
         t=(i/46)**.9; age=t*6; p=np.array([x0+.0+1.9*age**1.1*.5+r.normal(0,.12+.25*age),y0+2.4+3.0*age+r.normal(0,.3*age),3.8+3.1*age**.62+r.normal(0,.1+.28*age)]); near=math.exp(-age*.7)
@@ -354,14 +376,14 @@ for y in(14.2,22.5,29.5): pass
 # ---------- 森 ----------
 fir=scans('fir_sapling_medium',tint=(.7,.85,.75),val=.55,sat=.7,trans=.25); r=np.random.default_rng(21); n=0; pts=[]
 for _ in range(26000):
-    x,y=r.uniform(-120,120),r.uniform(-12,260); X_=x-float(tc(y)); 
+    x,y=r.uniform(-120,120),r.uniform(-230,260); X_=x-float(tc(y)); 
     if -8.5<X_<13 or (y<52 and 1<x<13.5): continue
-    if y<22 and -46<X_<0 and not(-13<x+30<-4 and y<-4): continue                       # 俯瞰カメラの前を空ける
+    if 'C' in CAMS and y<22 and -46<X_<0 and not(-13<x+30<-4 and y<-4): continue                       # 俯瞰カメラの前を空ける
     if y<34 and X_>-13 and X_<0: continue
-    if y>150 and r.random()<.35: continue
-    if any((x-a)**2+(y-b)**2<(2.6+.012*y)**2 for a,b in pts[-900:]): continue
+    if (y>150 or y<-130) and r.random()<.35: continue
+    if any((x-a)**2+(y-b)**2<(2.6+.012*abs(y))**2 for a,b in pts): continue
     pts.append((x,y)); sc=r.uniform(.9,1.75)*(1+.2*(y>90)); put(fir[r.integers(3)],x,y,float(height(np.array(x),np.array(y)))-.25,(sc*.95,sc*.95,sc*1.12),r.random()*6.28); n+=1
-    if n>=1100: break
+    if n>=1900: break
 print('trees',n)
 # ---------- 雪粒 ----------
 v,f=tube([(.001,-1),(.7,-.6),(1,0),(.7,.6),(.001,1)],'z',n=6); NF=9000; r=np.random.default_rng(5); fd=1.6+30*r.random(NF)**.75; fu=r.random(NF)-.5; fv=r.random(NF)-.5; fr_=r.uniform(.0045,.0115,NF)*(1+.012*fd)

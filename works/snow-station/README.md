@@ -1,7 +1,7 @@
 # 雪夜の無人駅（制作中）
 
 山あいの架空の無人駅「ゆきまち」に、最終列車が入ってくる縦動画。Blender（bpy / Cycles）をコードだけで動かして制作。
-現在は**静止画**まで完成。次は動画化。
+現在は**静止画**まで完成。動画は動き確認版ができた段階で、本番の描画はこれから。
 
 ![雪夜の無人駅](docs/images/still_platform.jpg)
 
@@ -24,6 +24,10 @@ python3 fetch_polyhaven.py --model assets/models 1k fir_sapling_medium painted_w
 curl -L -o jp.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/zenmarugothic/ZenMaruGothic-Bold.ttf
 JFONT=$PWD/jp.ttf python eki.py out 1080 1920 32 B   # 出力先 幅 高さ サンプル数 カメラ（4コアCPUで約8分）
 python3 grade.py out/B.png out/B_graded.png
+
+# 動画（10秒・240コマ）。最後の3つは 開始 終了 間隔。描けたコマは飛ばすので再開できる
+JFONT=$PWD/jp.ttf python anim.py out/frames 540 960 10 0 240 1
+python3 assemble.py out/frames out/snow_station.mp4 1 1080 1920   # 間隔 幅 高さ（要 ffmpeg）
 ```
 
 ## 出典
