@@ -37,23 +37,25 @@ REAL=$PWD/assets/sound python3 sound.py out/sound.wav 1.15
 ffmpeg -i out/snow_station.mp4 -i out/sound.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k out/snow_station_sound.mp4
 ```
 
-## 制作過程リール（約34秒）
+## 制作過程リール「夜汽車 / NIGHT TRAIN」（34.5秒）
 
 完成 → 巻き戻し → 駅 → 機関車 → 質感 → 照明 → 完成。体裁は [tokyo-tower](../tokyo-tower/README.md) にそろえた。
 
 ![制作過程の流れ](docs/images/making_flow.jpg)
 
-`fonts/` に BebasNeue-Regular.ttf / Montserrat.ttf / JetBrainsMono.ttf / ZenKakuGothicNew-Regular.ttf（Google Fonts）と、[Blender公式ロゴ](https://download.blender.org/branding/)の透明な白版 `blender_logo.png` を置く。完成動画の連番は `final_v/` を参照する。
+BGMは `mk/bgm.py` が計算で作るハウス（120BPM・ニ短調、既存の曲やループは不使用）。1拍=12コマなので、場面の変わり目がすべて拍の頭に来る。汽笛の録音はド#・ミ・ソに近く、盛り上がり直前のA7の和音に重ねている。題名は環境変数 `TITLE`（例 `LAST TRAIN`、`最終列車/LAST/TRAIN`）で変えられる。
+
+`fonts/` に BebasNeue-Regular.ttf / Montserrat.ttf / JetBrainsMono.ttf / ZenKakuGothicNew-Regular.ttf / Shippori.ttf（ShipporiMinchoB1-ExtraBold）（Google Fonts）と、[Blender公式ロゴ](https://download.blender.org/branding/)の透明な白版 `blender_logo.png` を置く。完成動画の連番は `final_v/` を参照する。
 
 ```bash
 export EKI_ANIM=1 JFONT=$PWD/jp.ttf
 python mk/make.py mk/d1 720 1280 6 D 84 85 1       # 駅の視点の色分け
 python mk/make.py mk/c2 540 960 10 C               # 質感・月明かり・灯り・前照灯の4枚
-python mk/make.py mk/d1 720 1280 6 D 140 190 1     # 線路脇
-python mk/make.py mk/d1 720 1280 6 B 0 156 1       # 機関車の組み立て
-python mk/make.py mk/d1 720 1280 6 A 0 180 1       # 駅の組み立て（全部で約70分）
+python mk/make.py mk/d1 720 1280 6 D 140 188 1     # 線路脇
+python mk/make.py mk/d1 720 1280 6 B 0 144 1       # 機関車の組み立て
+python mk/make.py mk/d1 720 1280 6 A 0 192 1       # 駅の組み立て（全部で約70分）
 python3 mk/reel.py out/making.mp4                  # 字幕とロゴ（--still=秒,秒 で一覧画像）
-REAL=$PWD/assets/sound python3 mk/reel_sound.py out/making.wav
+REAL=$PWD/assets/sound python3 mk/reel_sound.py out/making.wav   # 効果音+BGM
 ```
 
 ## 出典

@@ -23,19 +23,19 @@ def wipe(a,b,u,f):
     lo,hi=f.min(),f.max(); q=lo+(hi-lo+.02)*u; m=(f<q); A=np.asarray(a),np.asarray(b); r=np.where(m[...,None],A[1],A[0]).astype(np.float32); e=np.clip(1-np.abs(f-q)/.0035,0,1)[...,None]; return Image.fromarray((r*(1-e)+np.array((74,222,140))*e).astype(np.uint8))
 mix=lambda a,b,u:a if u<=0 else b if u>=1 else Image.blend(a,b,u)
 # ---- 場面C: 駅の視点。形 → 質感 → 月明かり → 駅の灯り → 前照灯 → 蒸気と雪 ----
-C_T=dict(tex=(12,42),moon=(54,74),lamp=(84,96),train=(112,122),fx=(138,150)); C_N=150
+C_T=dict(tex=(12,42),moon=(48,68),lamp=(84,96),train=(108,118),fx=(132,144)); C_N=144      # 120BPM=1拍12コマ。変わり目を拍の頭に置く
 def scC(n):
-    if n<54: return wipe(viz('D',84),stage('tex'),ss(*C_T['tex'],n),RAD)
+    if n<48: return wipe(viz('D',84),stage('tex'),ss(*C_T['tex'],n),RAD)
     if n<84: return mix(stage('tex'),stage('moon'),ss(*C_T['moon'],n))
-    if n<112:
+    if n<108:
         u=ss(*C_T['lamp'],n); u*=.35 if n in(87,88,91) else 1; return mix(stage('moon'),stage('lamp'),u)      # 裸電球がちらついて点く
-    if n<138: return mix(stage('lamp'),stage('train'),ss(*C_T['train'],n))
-    return mix(stage('train'),film(84+n-138),ss(*C_T['fx'],n))
-HOOK=[('F',i) for i in range(108,132)]+[('F',i) for i in range(150,183)]
-MAKE=[('A',i) for i in range(180)]+[('B',i) for i in range(156)]+[('D',i) for i in range(140,190)]+[('C',n) for n in range(C_N)]
-END=[('F',i) for i in range(96,288)]; N_REW=30
+    if n<132: return mix(stage('lamp'),stage('train'),ss(*C_T['train'],n))
+    return mix(stage('train'),film(72+n-132),ss(*C_T['fx'],n))
+HOOK=[('F',i) for i in range(108,132)]+[('F',i) for i in range(150,186)]
+MAKE=[('A',i) for i in range(192)]+[('B',i) for i in range(144)]+[('D',i) for i in range(140,188)]+[('C',n) for n in range(C_N)]
+END=[('F',i) for i in range(84,288)]; N_REW=36
 REW=[MAKE[round((len(MAKE)-1)*(1-(lambda u:u*u*(3-2*u))((j+1)/N_REW)))] for j in range(N_REW)]
-SEQ=HOOK+REW+MAKE+END; T0=dict(hook=0,rew=len(HOOK),A=len(HOOK)+N_REW); T0['B']=T0['A']+180; T0['D']=T0['B']+156; T0['C']=T0['D']+50; T0['film']=T0['C']+C_N; NF=len(SEQ)
+SEQ=HOOK+REW+MAKE+END; T0=dict(hook=0,rew=len(HOOK),A=len(HOOK)+N_REW); T0['B']=T0['A']+192; T0['D']=T0['B']+144; T0['C']=T0['D']+48; T0['film']=T0['C']+C_N; NF=len(SEQ)
 def picture(k,i):
     if k=='F': return film(i)
     if k=='C': return scC(i)
@@ -48,16 +48,25 @@ def F(n,s,w=None):
     return f
 LABEL,TITLE,STEP,STEP_S=F('Montserrat.ttf',25,600),F('BebasNeue-Regular.ttf',168),F('BebasNeue-Regular.ttf',88),F('BebasNeue-Regular.ttf',76)
 HUD1,HUD2,TCF,SPEC,SRC=(F('JetBrainsMono.ttf',s,400) for s in(22,17,30,17,22)); TOOL=F('Montserrat.ttf',27,600); NOTE=F('ZenKakuGothicNew-Regular.ttf',19)
-GREEN,WHITE,GREY=(74,222,140),(248,248,248),(205,205,205); TT='LAST TRAIN'
+GREEN,WHITE,GREY=(74,222,140),(248,248,248),(205,205,205); TT=os.environ.get('TITLE','夜汽車/NIGHT/TRAIN')
+def title(d,tt):
+    """題名。「日本語/英語/英語」なら、明朝の題名の右に小さな英語を2段で添える"""
+    p=tt.split('/'); ja=ord(p[0][0])>255; f=ImageFont.truetype(f"{ROOT}/fonts/{os.environ.get('TFONT','Shippori.ttf')}",150 if len(p[0])<4 else 132 if len(p[0])<5 else 120) if ja else TITLE; sp=10 if ja else 0
+    w=sum(d.textlength(c,font=f) for c in p[0])+sp*(len(p[0])-1) if ja else d.textlength(p[0],font=f); e=F('BebasNeue-Regular.ttf',62); g=34 if len(p)>1 else 0; we=max([d.textlength(q,font=e) for q in p[1:]] or [0]); x=(W-w-g-we)/2
+    if ja:
+        for c in p[0]: d.text((x,1480),c,font=f,fill=WHITE,anchor='lm'); x+=d.textlength(c,font=f)+sp
+        x-=sp
+    else: d.text((x,1484),p[0],font=f,fill=WHITE,anchor='lm'); x+=w
+    for k,q in enumerate(p[1:]): d.text((x+g,1459+54*k),q,font=e,fill=WHITE,anchor='lm')
 def scene(n):
     """(ラベル, (左,右,緑の側), 注記, 場面の始まり, 終わり)"""
     R=lambda a,b,l,s,note='':(l,s,note,a,b)
     a,b,d,c,f=(T0[k] for k in 'ABDC')if 0 else(T0['A'],T0['B'],T0['D'],T0['C'],T0['film']); E_=('EMPTY SCENE','FINAL')
     L=[R(0,T0['rew'],'FINAL',(*E_,1)),R(T0['rew'],a,'REWIND',(*E_,None)),R(a,a+26,'VIEWPORT  ·  LAYOUT',(*E_,0)),R(a+26,a+79,'VIEWPORT  ·  MODELING',('TRACK','STATION',0)),R(a+79,a+122,'VIEWPORT  ·  MODELING',('TRACK','STATION',1)),R(a+122,b,'VIEWPORT  ·  ENVIRONMENT',('FOREST','SNOW',1)),
-       R(b,b+62,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',0)),R(b+62,b+116,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',1)),R(b+116,d,'RIGGING',('STILL','MOTION',1)),R(d,c,'LOOKDEV',('SHAPE','TEXTURE',1)),R(c,c+54,'LOOKDEV',('SHAPE','TEXTURE',1)),
-       R(c+54,c+84,'LIGHTING',('DAY','NIGHT',1)),R(c+84,c+112,'LIGHTING',('LAMPS','HEADLIGHT',0)),R(c+112,c+138,'LIGHTING',('LAMPS','HEADLIGHT',1)),R(c+138,f+6,'EFFECTS',('STEAM','SNOW',1)),R(f+6,NF-76,'FINAL',None),R(NF-76,NF,'FINAL',('MADE WITH BLENDER','CLAUDE','+'),'素材：Poly Haven（CC0）　駅と機関車は架空のものです\n制作手順を再現した映像です')]
+       R(b,b+62,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',0)),R(b+62,b+116,'VIEWPORT  ·  MODELING',('WHEELS','BOILER',1)),R(b+116,d,'RIGGING',('STILL','MOTION',1)),R(d,c,'LOOKDEV',('SHAPE','TEXTURE',1)),R(c,c+48,'LOOKDEV',('SHAPE','TEXTURE',1)),
+       R(c+48,c+84,'LIGHTING',('DAY','NIGHT',1)),R(c+84,c+108,'LIGHTING',('LAMPS','HEADLIGHT',0)),R(c+108,c+132,'LIGHTING',('LAMPS','HEADLIGHT',1)),R(c+132,f+6,'EFFECTS',('STEAM','SNOW',1)),R(f+6,NF-76,'FINAL',None),R(NF-76,NF,'FINAL',('MADE WITH BLENDER','CLAUDE','+'),'素材：Poly Haven・Freesound（CC0）　駅と機関車は架空のものです\n制作手順を再現した映像です')]
     return next(s for s in L if s[3]<=n<s[4])
-DATA=[('PYTHON',T0['A'],T0['D']),('POLY HAVEN',T0['D'],T0['C']+54),('CYCLES',T0['C']+54,T0['film'])]
+DATA=[('PYTHON',T0['A'],T0['D']),('POLY HAVEN',T0['D'],T0['C']+48),('CYCLES',T0['C']+48,T0['film'])]
 def tracked(d,y,s,font,sp,fill):
     x=(W-sum(d.textlength(c,font=font) for c in s)-sp*(len(s)-1))/2
     for c in s: d.text((x,y),c,font=font,fill=fill,anchor='ls'); x+=d.textlength(c,font=font)+sp
@@ -73,7 +82,7 @@ def compose(n):
     lo=1-ss(T0['film'],T0['film']+10,n)*(1-ss(NF-80,NF-68,n)); hi=lo           # 完成映像の間は文字を引っ込める
     if lo>0: im.alpha_composite(fade(shade(1,1),lo))
     o=Image.new('RGBA',(W,H),(255,255,255,0)); d=ImageDraw.Draw(o)
-    d.text((W/2,1484),TT,font=TITLE,fill=WHITE,anchor='mm')
+    title(d,TT)
     im.alpha_composite(fade(o,lo))
     if st:
         o=Image.new('RGBA',(W,H),(255,255,255,0)); d=ImageDraw.Draw(o); tracked(d,1388,label,LABEL,9,GREY); l,r,on=st; ft=STEP_S if on=='+' else STEP; wl,wr,gap,ar=d.textlength(l,font=ft),d.textlength(r,font=ft),30,56; x=(W-wl-wr-2*gap-ar)/2; y=1612
