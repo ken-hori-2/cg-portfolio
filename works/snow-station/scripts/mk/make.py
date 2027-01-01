@@ -36,7 +36,7 @@ AL=[o for o in bpy.data.objects if o.type in('MESH','FONT')]; NM=lambda o:o.name
 def top(o):
     while o.parent: o=o.parent
     return o
-FXN={'plume','vent','haze','bb','flakes','spray','ashglow','ball'}
+FXN={'dust','beam','grit','grass','plume','vent','haze','bb','flakes','spray','ashglow','ball'}
 CURM={}
 def paint(o,m):
     d=o.data

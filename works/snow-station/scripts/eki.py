@@ -291,8 +291,8 @@ def _rod(N,L):
     '''磨かれたロッド: 油膜と擦り傷のある鋼'''
     p=N('ShaderNodeBsdfPrincipled'); tc=N('ShaderNodeTexCoord'); m=N('ShaderNodeMapping'); m.inputs['Scale'].default_value=(60,2.5,60); L(tc.outputs['Object'],m.inputs[0]); n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=2; n.inputs['Detail'].default_value=8; L(m.outputs[0],n.inputs['Vector']); g=nz(N,L,5,9,.7)
     L(mixc(N,L,ramp(N,L,g.outputs[0],[(.50,(0,0,0)),(.64,(.85,)*3)]),(.58,.57,.55),(.060,.042,.028)),p.inputs['Base Color']); p.inputs['Metallic'].default_value=.95; L(mixc(N,L,.5,ramp(N,L,n.outputs[0],[(.3,(.16,)*3),(.7,(.42,)*3)]),ramp(N,L,g.outputs[0],[(.4,(.14,)*3),(.7,(.6,)*3)])),p.inputs['Roughness']); L(bump(N,L,[(n.outputs[0],.0006,.6)]),p.inputs['Normal']); return p.outputs[0]
-BODY=material('body',metal((.026,.026,.029),.02,oil=.25)); GEAR=material('gear',metal((.036,.034,.033),.35,.40,.7,frost=.75,oil=.8,cap=(.75,.95))); ROD=material('rod',_rod); TYRE=material('tyre',metal((.34,.33,.31),.25,.30,.5,gloss=0,oil=.7,frost=.45,cap=None))
-CBODY=material('cbody',metal((.155,.032,.022),.20,.32,1.9,'rusty_painted_metal',.6,.3,.55,sat=.2,val=1.4)); UNDER=material('under',metal((.040,.036,.034),.75,.55,.8,frost=.95,cap=(.6,.8))); RAILR=material('railr',metal((.07,.045,.032),1.0,.6,.5,frost=.35,cap=(.7,.9)))
+BODY=material('body',metal((.026,.026,.029),.02,oil=.25)); GEAR=material('gear',metal((.036,.034,.033),.35,.40,.7,frost=.95,oil=.8,cap=(.75,.95))); ROD=material('rod',_rod); TYRE=material('tyre',metal((.34,.33,.31),.25,.30,.5,gloss=0,oil=.7,frost=.45,cap=None))
+CBODY=material('cbody',metal((.155,.032,.022),.20,.32,1.9,'rusty_painted_metal',.6,.3,.55,sat=.2,val=1.4)); UNDER=material('under',metal((.040,.036,.034),.75,.55,.8,frost=1.15,cap=(.6,.8))); RAILR=material('railr',metal((.07,.045,.032),1.0,.6,.5,frost=.35,cap=(.7,.9)))
 def _pane(N,L):
     '''客車の窓: 1枚ずつ明るさが違い、両端にカーテン、下に座席の影'''
     def M(op,a,b=0.,c=0.):
@@ -306,7 +306,13 @@ def _pane(N,L):
     q4=M('POWER',M('MULTIPLY',M('ABSOLUTE',M('SUBTRACT',M('FRACT',M('DIVIDE',sp.outputs[1],17.56/24)),.5)),2.),5.); seat=M('SUBTRACT',M('MULTIPLY_ADD',q4,-.34,2.27),sp.outputs[2]); sm=N('ShaderNodeMapRange'); L(seat,sm.inputs[0]); sm.inputs[1].default_value=-.02; sm.inputs[2].default_value=.02; sm.inputs[3].default_value=1; sm.inputs[4].default_value=.10
     col=mixc(N,L,cu,ramp(N,L,nz(N,L,1.4,5).outputs[0],[(.3,(.80,.42,.14)),(.7,(1,.66,.32))]),(.50,.11,.035)); k=M('MULTIPLY',M('MULTIPLY',sm.outputs[0],M('MULTIPLY_ADD',ri,1.2,1.0)),M('ADD',M('MULTIPLY',cu,fold),M('SUBTRACT',1.,cu)))
     e=N('ShaderNodeEmission'); L(col,e.inputs[0]); L(k,e.inputs[1]); gl=N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.08; fr=N('ShaderNodeFresnel'); fr.inputs[0].default_value=1.45; m=N('ShaderNodeMixShader'); L(M('MULTIPLY',fr.outputs[0],.35),m.inputs[0]); L(e.outputs[0],m.inputs[1]); L(gl.outputs[0],m.inputs[2]); return m.outputs[0]
-PANE=material('pane',_pane); ASH=material('ash',em((1,.22,.03),5)); COAL=material('coal',tex('rock_boulder_dry' if os.path.exists(f'{AS}/tex/rock_boulder_dry') else 'gravel_stones',.5,.01,tint=(.2,.2,.22),val=.5,cap=(.55,.8)))
+def _cab(N,L):
+    '''運転室の窓: 火室の照り返しで下だけ赤く、上は暗い。機器の影が横切る'''
+    tc=N('ShaderNodeTexCoord'); sp=N('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'],sp.inputs[0]); z=N('ShaderNodeMapRange'); L(sp.outputs[2],z.inputs[0]); z.inputs[1].default_value=2.30; z.inputs[2].default_value=2.98
+    w=N('ShaderNodeMath'); w.operation='MULTIPLY_ADD'; L(nz(N,L,3.2,4,.55).outputs[0],w.inputs[0]); w.inputs[1].default_value=.9; w.inputs[2].default_value=-.45; a=N('ShaderNodeMath'); a.operation='ADD'; L(z.outputs[0],a.inputs[0]); L(w.outputs[0],a.inputs[1])
+    e=N('ShaderNodeEmission'); L(ramp(N,L,a.outputs[0],[(.0,(.95,.34,.08)),(.30,(.55,.17,.04)),(.55,(.16,.055,.018)),(.9,(.035,.018,.012))]),e.inputs[0]); e.inputs[1].default_value=1.1
+    g=N('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value=.10; m=N('ShaderNodeMixShader'); f=N('ShaderNodeFresnel'); f.inputs[0].default_value=1.5; L(f.outputs[0],m.inputs[0]); L(e.outputs[0],m.inputs[1]); L(g.outputs[0],m.inputs[2]); return m.outputs[0]
+CABGLOW=material('cabglow',_cab); PANE=material('pane',_pane); ASH=material('ash',em((1,.22,.03),5)); COAL=material('coal',tex('rock_boulder_dry' if os.path.exists(f'{AS}/tex/rock_boulder_dry') else 'gravel_stones',.5,.01,tint=(.2,.2,.22),val=.5,cap=(.55,.8)))
 # ---------- 機関車(正面が -y) ----------
 b0=set(bpy.data.objects); I=[];sm=[];st_=[]
 sm+=[tube([(.001,-.13),(.25,-.12),(.50,-.07),(.66,.0),(.70,.02),(.70,.10),(.80,.10),(.84,.14),(.84,2.2),(.80,2.22),(.80,6.6)],'y',(0,1.4,2.32),48)]
@@ -331,6 +337,15 @@ for a in(.35,-.35): I.append(box(-.62,.05,1.20,1.235,2.32+a-.035,2.32+a+.035))  
 sm+=[cyl(.020,-.02,.0,'y',(x,.12,z),8) for x in np.linspace(-1.22,1.22,15) for z in(.92,1.10)]+[cyl(.016,-.015,0,'y',(.77*math.cos(t),1.50,2.32+.77*math.sin(t)),6) for t in np.arange(0,6.28,.21)]
 for z in(2.0,2.32,2.64): HR+=pi([(-.98,1.36,z-.55),(-.80,1.36,z-.55)],.014)
 sn=[slab('ts1',(-1.32,.10,1.27),(1.32,.10,1.27),(-1.32,.32,1.27),(1.32,.32,1.27),.10,3,90,14,.02),slab('ts2',(-.62,1.52,3.50),(.62,1.52,3.50),(-.62,1.98,3.50),(.62,1.98,3.50),.10,4,50,18,.02),slab('ts3',(-1.42,2.4,1.59),(-.9,2.4,1.59),(-1.42,8,1.59),(-.9,8,1.59),.11,5,20,120,.02),slab('ts4',(.9,2.4,1.59),(1.42,2.4,1.59),(.9,8,1.59),(1.42,8,1.59),.11,6,20,120,.02),slab('ts5',(-1.0,.35,1.31),(1.0,.35,1.31),(-1.0,1.1,1.31),(1.0,1.1,1.31),.14,9,60,26,.03)]
+def cover(name,x0,x1,y0,y1,zf,th,seed,patch=.0,nu=60,nv=160):
+    """曲面に積もった雪。patch が大きいほど、溶けたり風で飛んだりして まだらになる"""
+    u,v,F=grid(np.linspace(0,1,nu),np.linspace(0,1,nv)); X=x0+(x1-x0)*u; Y=y0+(y1-y0)*v; e=np.minimum(np.minimum(u,1-u)*abs(x1-x0),np.minimum(v,1-v)*abs(y1-y0))/.16; e=np.sqrt(np.clip(e,0,1)*(2-np.clip(e,0,1)))
+    k=fbm(X*1.3+seed*3.1,Y*1.1+seed*1.7,6); d=fbm(X*6+seed,Y*6,4)-.47; t=th*e*(.35+1.2*k+.5*d)-.022-patch*th*np.clip(.62-k+.5*d,0,1)*3.2; X=X+(fbm(Y*2.3+seed,Y*0+seed,4)-.47)*.16*(1-e)*np.sign(u-.5); return mesh(name,np.stack([X,Y,zf(X,Y)+t],-1).reshape(-1,3),F,SNOW)
+_boil=lambda x,y:2.32+np.sqrt(np.maximum(.812**2-x*x,0)); _cab=lambda x,y:3.35+.35*(1-(x/1.5)**2)
+sn+=[cover('ts6',-.72,.72,2.2,4.05,_boil,.13,21,.45),cover('ts7',-.70,.70,4.4,6.1,_boil,.12,22,.5),cover('ts8',-.73,.73,6.4,7.9,_boil,.14,23,.4),cover('ts5b',-.175,.175,1.10,1.53,lambda x,y:3.34+np.sqrt(np.maximum(.212**2-x*x,0)),.085,25,.0,30,40)]            # 缶の上: 熱でまだらに溶け残る
+sn+=[cover('ts9',-1.49,1.49,7.79,10.11,_cab,.17,24,.05,110,90)]                                                                                                     # 運転室の屋根: 厚く残る
+sn+=[slab('ts1%d'%k,(a,10.42,2.86),(b,10.42,2.86),(a,15.98,2.86),(b,15.98,2.86),.13,30+k,16,150,.02) for k,(a,b) in enumerate(((-1.35,-1.12),(1.12,1.35)))]+[slab('ts12',(-1.3,15.5,2.86),(1.3,15.5,2.86),(-1.3,15.98,2.86),(1.3,15.98,2.86),.15,33,70,24,.02)]   # 炭水車のふち
+sn+=[slab('ts2%d'%k,(x-.028,1.36,3.185),(x+.028,1.36,3.185),(x-.028,3.49,3.185),(x+.028,3.49,3.185),.05,40+k,6,120,.006) for k,x in enumerate((-1.24,1.24))]                # 除煙板のふち
 st_+=[box(-1.31,-1.27,1.5,2.4,1.7,1.72)]+[cyl(.018,1.5,7.8,'y',(s*.90,0,2.72),8) for s in(-1,1)]
 # ---------- 車輪・ロッド・台車 ----------
 def wheel_parts(Rw,s,ns,crank=False):
@@ -399,7 +414,7 @@ def body_detail():
     rv=[]
     for s in(-1,1):
         rv+=rivets([(s*1.383,y,z) for y in np.arange(8.08,9.9,.12) for z in(1.28,2.15,3.25)]+[(s*1.383,y,z) for y in(8.07,9.83) for z in np.arange(1.3,3.3,.12)],'x'); rv+=rivets([(s*1.353,y,z) for y in np.arange(10.5,16,.13) for z in(1.18,2.0,2.76)]+[(s*1.353,y,z) for y in(10.47,12.3,14.1,15.94) for z in np.arange(1.2,2.8,.13)],'x')
-        add('cabwin',[box(s*1.381,s*1.386,8.45,9.35,2.38,2.95)],PANE); add('cabfr',[box(s*1.38,s*1.41,8.40,9.40,z-.03,z+.03) for z in(2.37,2.96)]+[box(s*1.38,s*1.41,y-.03,y+.03,2.35,2.97) for y in(8.42,8.9,9.38)]+[box(s*1.34,s*1.42,y,y+.3,z,z+.03) for y in(9.95,10.05) for z in(.45,.80,1.12)],BODY,.004)
+        add('cabwin',[box(s*1.381,s*1.386,8.45,9.35,2.38,2.95)],CABGLOW); add('cabfr',[box(s*1.38,s*1.41,8.40,9.40,z-.03,z+.03) for z in(2.37,2.96)]+[box(s*1.38,s*1.41,y-.03,y+.03,2.35,2.97) for y in(8.42,8.9,9.38)]+[box(s*1.34,s*1.42,y,y+.3,z,z+.03) for y in(9.95,10.05) for z in(.45,.80,1.12)],BODY,.004)
         add('grab',pi([(s*1.44,9.93,1.2),(s*1.44,9.93,2.9)],.016)+pi([(s*1.42,10.36,1.2),(s*1.42,10.36,2.7)],.016),ROD,0,True)
     add('rivets',rv,BODY)
     r=np.random.default_rng(8); n=520; p=np.stack([r.uniform(-1.15,1.15,n),r.uniform(10.7,15.6,n),np.zeros(n)],1); p[:,2]=2.78+.40*np.clip(1-(p[:,0]/1.25)**2,0,1)*(1-.5*np.abs(p[:,1]-12.6)/3)+r.uniform(-.05,.05,n); o=lumps('coal',n,lambda a,b:p,.07,.16,9); o.data.materials[0]=COAL
@@ -495,17 +510,41 @@ def _plume(N,L,M,tc,sp):
     h=M('MAXIMUM',M('SUBTRACT',sp.outputs[2],3.72),0.); s_=M('POWER',M('DIVIDE',h,3.1),1.613); rad=M('MULTIPLY_ADD',M('POWER',s_,.75),1.35,.24)
     dx=M('DIVIDE',M('SUBTRACT',sp.outputs[0],M('MULTIPLY',M('POWER',s_,1.1),1.15)),rad); dy=M('DIVIDE',M('SUBTRACT',sp.outputs[1],M('MULTIPLY_ADD',s_,3.,2.38)),M('MULTIPLY_ADD',s_,.7,rad)); r=M('SQRT',M('ADD',M('MULTIPLY',dx,dx),M('MULTIPLY',dy,dy)))
     q=M('MULTIPLY_ADD',M('SUBTRACT',nz3(N,L,tc,.95,9,1.1),.5),M('MULTIPLY_ADD',M('MINIMUM',s_,1.2),3.2,1.9),M('SUBTRACT',1.,r)); k=N('ShaderNodeMapRange'); k.interpolation_type='SMOOTHSTEP'; L(q,k.inputs[0]); k.inputs[1].default_value=.10; k.inputs[2].default_value=1.0
-    return M('MULTIPLY',k.outputs[0],M('DIVIDE',7.5,M('MULTIPLY_ADD',s_,4.6,1.)))
+    t=N('ShaderNodeMapRange'); L(nz3(N,L,tc,2.3,6,.9),t.inputs[0]); t.inputs[1].default_value=.40; t.inputs[2].default_value=.66; t.inputs[3].default_value=.10; t.inputs[4].default_value=1.9      # 塊の中にも濃淡を付ける(濃いままだと下から見て のっぺりする)
+    return M('MULTIPLY',M('MULTIPLY',k.outputs[0],t.outputs[0]),M('DIVIDE',3.1,M('MULTIPLY_ADD',s_,1.5,1.)))
 VK=[]
 def _vent(N,L,M,tc,sp):
     ax=M('ABSOLUTE',sp.outputs[0]); u=M('DIVIDE',M('SUBTRACT',ax,2.1),1.15); w=M('DIVIDE',M('SUBTRACT',sp.outputs[1],1.3),2.2); z=M('DIVIDE',M('SUBTRACT',sp.outputs[2],.45),.85); r=M('SQRT',M('ADD',M('ADD',M('MULTIPLY',u,u),M('MULTIPLY',w,w)),M('MULTIPLY',z,z)))
     q=M('MULTIPLY_ADD',M('SUBTRACT',nz3(N,L,tc,1.4,7),.5),3.2,M('SUBTRACT',1.,r)); k=N('ShaderNodeMapRange'); k.interpolation_type='SMOOTHSTEP'; L(q,k.inputs[0]); k.inputs[1].default_value=.0; k.inputs[2].default_value=.9; VK.append(N('ShaderNodeValue')); VK[0].outputs[0].default_value=2.6; return M('MULTIPLY',k.outputs[0],VK[0].outputs[0])
+DK=[]
+def _dust(N,L,M,tc,sp):
+    """排雪板と車輪が巻き上げる雪煙: 先頭で左右へ広がり、列車に沿って低く流れながら薄れる"""
+    ax=M('ABSOLUTE',sp.outputs[0]); y=M('MAXIMUM',M('ADD',sp.outputs[1],.7),0.); w=M('MULTIPLY_ADD',M('POWER',M('MINIMUM',y,14.),.55),.42,.20); cx=M('MULTIPLY_ADD',M('POWER',M('MINIMUM',y,14.),.5),.30,.95)
+    h=M('MULTIPLY_ADD',M('POWER',M('MINIMUM',y,10.),.5),.52,.34); a=M('DIVIDE',M('SUBTRACT',ax,cx),w); b=M('DIVIDE',sp.outputs[2],h); r=M('SQRT',M('ADD',M('MULTIPLY',a,a),M('MULTIPLY',b,b)))
+    q=M('MULTIPLY_ADD',M('SUBTRACT',nz3(N,L,tc,1.15,8,.9),.5),3.6,M('SUBTRACT',1.,r)); k=N('ShaderNodeMapRange'); k.interpolation_type='SMOOTHSTEP'; L(q,k.inputs[0]); k.inputs[1].default_value=.05; k.inputs[2].default_value=1.1
+    v=N('ShaderNodeValue'); v.outputs[0].default_value=2.; DK.append(v); return M('MULTIPLY',M('MULTIPLY',k.outputs[0],v.outputs[0]),M('EXPONENT',M('MULTIPLY',y,-.055)))
+BK=[]
+def beam():
+    """前照灯の光の筋: 軸からの距離と、灯りからの距離で弱まる発光の霧"""
+    m=bpy.data.materials.new('beam'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); N=t.nodes.new; L=t.links.new; tc=N('ShaderNodeTexCoord'); sp=N('ShaderNodeSeparateXYZ'); L(tc.outputs['Object'],sp.inputs[0])
+    def M(op,a,b=0.,c=0.):
+        n=N('ShaderNodeMath'); n.operation=op
+        for i,x in enumerate((a,b,c)):
+            if isinstance(x,(int,float)): n.inputs[i].default_value=x
+            else: L(x,n.inputs[i])
+        return n.outputs[0]
+    d=M('MAXIMUM',M('SUBTRACT',1.10,sp.outputs[1]),.0); zc=M('SUBTRACT',sp.outputs[2],M('MULTIPLY_ADD',d,-.050,3.34)); r=M('SQRT',M('ADD',M('MULTIPLY',sp.outputs[0],sp.outputs[0]),M('MULTIPLY',zc,zc))); q=M('DIVIDE',r,M('MULTIPLY_ADD',d,.115,.15))
+    g=M('EXPONENT',M('MULTIPLY',M('MULTIPLY',q,q),-1.6)); nn=M('MULTIPLY_ADD',nz3(N,L,tc,.55,5,.5),1.3,.35); fa=M('DIVIDE',1.,M('POWER',M('MULTIPLY_ADD',d,.34,1.),1.7)); on=M('LESS_THAN',sp.outputs[1],1.10); v=N('ShaderNodeValue'); BK.append(v); v.outputs[0].default_value=.30
+    e=N('ShaderNodeEmission'); e.inputs[0].default_value=(1,.80,.52,1); L(M('MULTIPLY',M('MULTIPLY',M('MULTIPLY',g,nn),M('MULTIPLY',fa,on)),v.outputs[0]),e.inputs[1]); o=N('ShaderNodeOutputMaterial'); L(e.outputs[0],o.inputs[1]); ob=add('beam',[box(-4.,4.,-30,1.10,.05,5.6)],m); ob.visible_shadow=False; ob.visible_diffuse=False; ob.visible_glossy=False; return ob
 if 'B' in CAMS:
-    VOLS+=[vol('plume',(-3,9,.8,26,3.72,13),_plume),vol('vent',(-4.4,4.4,-1.6,4.6,.05,2.4),_vent)]
+    VOLS+=[vol('plume',(-3,9,.8,26,3.72,13),_plume),vol('vent',(-4.4,4.4,-1.6,4.6,.05,2.4),_vent),vol('dust',(-4.6,4.6,-1.2,40,.02,2.6),_dust)]
+    VOLS[-1].visible_shadow=False
+    BEAM=beam(); VOLS.append(BEAM)
     for o in VOLS: o.parent=TR
-    vol('haze',(-9,12,*((-60,120) if os.environ.get('EKI_ANIM') else (9.0,75)),-.5,8.5),lambda *a:.0006,(.9,.94,1),.55)
-    pl=light('POINT',(-.7,.3,4.6),150,(1,.80,.60),shadow_soft_size=.4); pl.parent=TR
-    pc=light('AREA',(-9,4,13),2300,(.60,.76,1),size=6); pc.rotation_euler=(Vector((11,3,-6))).to_track_quat('-Z','Y').to_euler(); pc.parent=TR; lc=bpy.data.collections.new('steam_only'); [lc.objects.link(o) for o in VOLS]; pc.light_linking.receiver_collection=lc; pl.light_linking.receiver_collection=lc
+    HAZE=vol('haze',(-9,12,*((-60,120) if os.environ.get('EKI_ANIM') else (9.0,75)),-.5,8.5),lambda *a:.0011,(.9,.94,1),.55)
+    pl=light('POINT',(.2,-.9,3.9),55,(1,.80,.60),shadow_soft_size=.5); pl.parent=TR; pl.visible_camera=False      # 煙を照らす灯り。煙突の手前から当てる
+    # 煙専用の照明の対象には、重なっている霧(HAZE)も含める。外すと煙に四角い陰が出る
+    pc=light('AREA',(-9,4,13),1000,(.60,.76,1),size=6); pc.rotation_euler=(Vector((11,3,-6))).to_track_quat('-Z','Y').to_euler(); pc.parent=TR; lc=bpy.data.collections.new('steam_only'); [lc.objects.link(o) for o in VOLS+[HAZE]]; pc.light_linking.receiver_collection=lc; pl.light_linking.receiver_collection=lc
 BB=[]
 def bill(me,loc,sc,col,a,rot=0): o=bpy.data.objects.new('bb',me); o.location=loc; o.scale=(sc,)*3; o.color=(*col,a); COL.objects.link(o); o.visible_shadow=False; o.visible_diffuse=False; o.visible_glossy=False; BB.append((o,rot)); return o
 def train(y0):
@@ -531,6 +570,20 @@ for _ in range(60000):
     pts.append((x,y)); sc=r.uniform(.9,1.75)*(1+.2*(y>90)); put(fir[r.integers(3)],x,y,float(height(np.array(x),np.array(y)))-.25,(sc*.95,sc*.95,sc*1.12),r.random()*6.28); n+=1
     if n>=2500: break
 print('trees',n)
+# ---------- 雪から出た枯れ草(線路脇の手前を埋める) ----------
+def tufts(n,seed):
+    r=np.random.default_rng(seed); V=[];F=[];o=0
+    for _ in range(n):
+        x,y=r.uniform(-4.6,-1.55),r.uniform(6.3,24)
+        if (x+2.95)**2+(y-5.6)**2<1.0: continue
+        z0=float(height(np.array(x),np.array(y)))-.02; H=r.uniform(.10,.34)*(1 if x<-1.9 else .6); lean=r.normal(0,.25,2)+np.array([-.10,.18])
+        for _b in range(r.integers(5,16)):
+            a=r.random()*6.28; h=H*r.uniform(.5,1.15); b=np.array([x,y])+r.normal(0,.028,2); w=r.uniform(.0012,.0028); t=np.linspace(0,1,6); c=np.stack([b[0]+(lean[0]+math.cos(a)*.5)*h*t**2,b[1]+(lean[1]+math.sin(a)*.5)*h*t**2,z0+h*(t-.25*t**3)],1); q=np.array([math.cos(a+1.57),math.sin(a+1.57),0])*w
+            V+=[c+q*(1-.75*t)[:,None],c-q*(1-.75*t)[:,None]]; F+=[(o+k,o+k+1,o+k+7,o+k+6) for k in range(5)]; o+=12
+    return mesh('grass',np.concatenate(V),np.array(F),material('grass',_dry))
+def _dry(N,L):
+    p=N('ShaderNodeBsdfPrincipled'); g=N('ShaderNodeNewGeometry'); L(ramp(N,L,g.outputs['Random Per Island'],[(0,(.17,.11,.055)),(.6,(.30,.21,.11)),(1,(.52,.50,.48))]),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.75; t=N('ShaderNodeBsdfTranslucent'); t.inputs[0].default_value=(.35,.24,.12,1); m=N('ShaderNodeMixShader'); m.inputs[0].default_value=.3; L(p.outputs[0],m.inputs[1]); L(t.outputs[0],m.inputs[2]); return m.outputs[0]
+tufts(150,61)
 # ---------- 雪粒 ----------
 v,f=tube([(.001,-1),(.7,-.6),(1,0),(.7,.6),(.001,1)],'z',n=6); NF=9000; r=np.random.default_rng(5); fd=1.6+30*r.random(NF)**.75; fu=r.random(NF)-.5; fv=r.random(NF)-.5; fr_=r.uniform(.0045,.0115,NF)*(1+.012*fd)
 FD0,FR0=fd,fr_; f_flake=f

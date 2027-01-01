@@ -1,5 +1,5 @@
 """動画の連番を描く  usage: EKI_ANIM=1 python anim.py OUT W H SPP start end step
-前半: ホームへ列車が来る / 後半: 反対側から見た、遠ざかる尾灯(切替は直接カット)"""
+前半: ホームへ列車が来る / 後半: 反対側から見た、遠ざかる尾灯(切替は assemble.py の蒸気で隠す)"""
 import sys,os; os.environ['EKI_ANIM']='1'
 A0,A1,AS_=map(int,sys.argv[5:8]); OUTD=sys.argv[1]; sys.argv=['eki.py',*sys.argv[1:5],'B']
 from eki import *; from eki import _plain
@@ -42,23 +42,30 @@ SPR=mesh('spray',np.tile(eki.v,(NS,1)),(eki.f_flake[None]+np.arange(NS)[:,None,N
 def spray(t,y0):
     life=.75; a=((t/life+sa)%1)*life; x=sx0*(.72+(.55+.45*np.abs(sv[:,0]))*a*1.5+.05*sv[:,1]); z=.17+(1.3+.9*np.abs(sv[:,2]))*a-3.6*a*a; y=y0+sw+.4*sv[:,1]*.5+6.0*a-3.2*a*a*.5
     vel=np.stack([sx0*1.1,np.full(NS,-4.5),1.3-7.2*a],1); w=eki.v[None]*sr[:,None,None]+eki.v[None,:,2:3]*vel[:,None]*(.5/48)*.45; SPR.data.vertices.foreach_set('co',(w+np.stack([x,y,np.maximum(z,-.3)],1)[:,None]).reshape(-1,3).astype(np.float32).ravel()); SPR.data.update()
+# 排雪板がはね飛ばす雪の塊
+NG=26000; r=np.random.default_rng(23); ga=r.random(NG); gs=np.where(r.random(NG)<.5,-1,1); gv=r.random((NG,3)); gn=r.normal(0,1,(NG,3)); gr=.0022+.012*r.random(NG)**5; gl=r.uniform(.55,1.15,NG); gw=np.where(r.random(NG)<.62,-.25,r.choice([.95,3.9,5.5,7.1,11.2,14.1],NG))
+GRT=mesh('grit',np.tile(eki.v,(NG,1)),(eki.f_flake[None]+np.arange(NG)[:,None,None]*len(eki.v)).reshape(-1,4),SNOW); GRT.visible_shadow=False
+def grit(t,y0,sp_):
+    f=min(1.25,sp_/11); a=((t/gl+ga)%1)*gl; pl_=gw<0; out_=gs*(.7+(4.2*gv[:,0]+.9)*f*np.where(pl_,1.,.45)); up=(.7+5.2*gv[:,1]**1.6)*f*np.where(pl_,1.,.95)
+    x=gs*(.55+.75*gv[:,2])*np.where(pl_,1,.9)+out_*a; z=.10+.30*gv[:,2]*pl_+up*a-4.9*a*a; y=y0+gw+.25*gn[:,0]+sp_*.62*a-.25*sp_*a*a; z=np.where(z<-.02,-5.,z); c_=cam.location; z=np.where((x-c_.x)**2+(y-c_.y)**2+(z-c_.z)**2<1.7**2,-5.,z)      # レンズの直前の粒は大きな塊に見えるので外す
+    vel=np.stack([out_,np.full(NG,-sp_*.38),up-9.8*a],1); w=eki.v[None]*gr[:,None,None]+eki.v[None,:,2:3]*vel[:,None]*(.5/48)*.42; GRT.data.vertices.foreach_set('co',(w+np.stack([x,y,z],1)[:,None]).reshape(-1,3).astype(np.float32).ravel()); GRT.data.update()
 def setframe(i):
     S.frame_set(i); t=i/FPS; y0=yt(i); k=shot(i); near=math.exp(-((y0-9.7)/9)**2) if k==0 else .55 if k==1 else math.exp(-(t-C2/FPS)/.35)
-    j=.010*near; sh=lambda f,p: j*(math.sin(f*t+p)+.6*math.sin(2.3*f*t+p*2)); spray(t,y0)
+    j=.010*near; sh=lambda f,p: j*(math.sin(f*t+p)+.6*math.sin(2.3*f*t+p*2)); spray(t,y0); grit(t,y0,abs(yt(i+.5)-yt(i-.5))*FPS if i not in(C1,C2) else abs(yt(i+1)-yt(i))*FPS); GRT.hide_render=k==2
     if k==0: e=t/6.2; e=e*e*(3-2*e); p=Vector((2.36,9.62+.6*e,2.44+.06*e)); q=Vector((2.05-.25*e,32,2.82)); cd.lens=30; cd.dof.focus_distance=17; fs=3.2
     elif k==1: u=(t-C1/FPS)/3.; p=Vector((-2.95,5.6+.5*u,.66)); q=Vector((-.62,9.5-.2*u,1.78)); cd.lens=20; cd.dof.focus_distance=4.0; fs=4.5
     else: u=(t-C2/FPS)/3.5; p=Vector((2.42,32.5-.5*u,2.46)); q=Vector((1.55,10,2.80)); cd.lens=30; cd.dof.focus_distance=22; fs=3.2
-    K2.hide_render=K3.hide_render=K4.hide_render=K5.hide_render=k!=1; eki.VK[0].outputs[0].default_value=.13 if k==1 else 2.6
+    K2.hide_render=K3.hide_render=K4.hide_render=K5.hide_render=k!=1; eki.VK[0].outputs[0].default_value=.13 if k==1 else 2.6; v_=min(1.,abs(yt(i+.5)-yt(i-.5))*FPS/12); eki.DK[0].outputs[0].default_value=(2.4,2.5-1.75*min(1.,max(0.,(i-150)/9)),1.9)[k]*v_; eki.BK[0].outputs[0].default_value=(.07,.42,.0)[k]; eki.BEAM.hide_render=k==2
     cd.dof.aperture_fstop=fs; cam.location=p; q=q+Vector((sh(41,0)*8,0,sh(53,1)*8)); cam.rotation_euler=(q-p).to_track_quat('-Z','Y').to_euler()
     M=np.array(cam.rotation_euler.to_matrix()); fd,fr_=FD0,FR0*.62; hv=36/cd.lens; G,g=gust(t)
     sx=1 if k==0 else -1; vx=-.28*g*sx; X_=np.mod(fu+.5+(-.28*G*sx+.10*np.sin(ph+1.7*t))/(fd*hv*.62),1)-.5; Y_=np.mod(fv+.5-sp*t/(fd*hv*1.1),1)-.5
     ctr=np.array(p)[:,None]+M@np.stack([X_*fd*hv*.62,Y_*fd*hv*1.1,-fd]); vel=np.stack([np.full_like(sp,vx)*M[0,0],np.full_like(sp,vx)*M[1,0],-sp],1)
     v=eki.v; w=v[None]*fr_[:,None,None]+v[None,:,2:3]*vel[:,None]*(.5/48)*1.1   # 落下方向に流れるブレ
     FL.data.vertices.foreach_set('co',(w+ctr.T[:,None]).reshape(-1,3).astype(np.float32).ravel()); FL.data.update()
-    for n_,sock in enumerate(FLOW): sock.default_value=((-.5*t,-7.*t,-1.1*t) if n_==0 else (-.6*t,-4.*t,-.9*t))
+    for n_,sock in enumerate(FLOW): sock.default_value=((-.5*t,-7.*t,-1.1*t),(-.5*t,-7.*t,-1.1*t),(-.6*t,-4.*t,-.9*t),(0.,-6.5*t,-.8*t),(0.,5.*t,-.4*t))[min(n_,4)]
     for l,b in zip(LAMPS,base): l.energy=b
     m=TR.matrix_world
-    for o in HAL: o.location=m@Vector((0,.7,3.34)); o.hide_render=k==2
+    for o in HAL: q_=m@Vector((0,1.10,3.34)); o.location=q_+(cam.location-q_).normalized()*.16; o.hide_render=k==2
     m=CARS[2].matrix_world
     for n_,o in enumerate(TLH): o.location=m@Vector(((-1.1,1.1)[n_%2],18.25,1.42)); o.hide_render=k!=2
     for o,_ in BB: o.rotation_euler=(cam.location-o.location).to_track_quat('Z','Y').to_euler()
