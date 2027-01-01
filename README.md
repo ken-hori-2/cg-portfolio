@@ -26,6 +26,10 @@ Blender で制作した 3D CG 作品をまとめたリポジトリです。
 
 [作り方とスクリプト](works/tokyo-tower/README.md) ・ [制作記録](works/tokyo-tower/docs/制作記録.md)
 
+### [水面の中だけ、春](works/torii-mirror/README.md)（試作中）
+
+雪の夜の鳥居。池に映る世界だけ、桜が咲いている。
+
 ### [RX-105 Ξ Gundam](works/rx-105-xi-gundam/README.md)
 
 <a href="works/rx-105-xi-gundam/README.md"><img src="works/rx-105-xi-gundam/rx-105-xi-gundam-latest.png" alt="RX-105 Ξ Gundam" width="360"></a>
