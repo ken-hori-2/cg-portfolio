@@ -1,0 +1,4 @@
+scripts/out/
+*.exr
+*.png
+__pycache__/

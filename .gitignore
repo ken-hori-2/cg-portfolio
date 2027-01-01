@@ -38,6 +38,14 @@
 !/works/four-seasons-torii/docs/
 !/works/four-seasons-torii/scripts/
 
+# 水面の中だけ、春（スクリプトと文書だけ）
+!/works/torii-mirror/
+/works/torii-mirror/*
+!/works/torii-mirror/.gitignore
+!/works/torii-mirror/README.md
+!/works/torii-mirror/docs/
+!/works/torii-mirror/scripts/
+
 # どこにあっても入れない
 .DS_Store
 __pycache__/
