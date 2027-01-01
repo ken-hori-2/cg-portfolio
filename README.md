@@ -9,6 +9,8 @@ Blender で制作した 3D CG 作品をまとめたリポジトリです。
 公開データ（PLATEAU・OpenStreetMap・国土地理院）から東京タワーと実在の街を組み立て、
 何もない画面から夜景になるまでを縦動画にしたプロジェクト。Blender × Claude で制作。
 
+<a href="works/tokyo-tower/README.md"><img src="works/tokyo-tower/docs/images/cover.jpg" alt="Tokyo Tower の表紙。左が制作画面、右が完成" width="280"></a>
+
 [![Tokyo Tower — 組み立てから夜景まで](works/tokyo-tower/docs/images/reel_flow.jpg)](works/tokyo-tower/README.md)
 
 [作り方とスクリプト](works/tokyo-tower/README.md) ・ [制作記録](works/tokyo-tower/docs/制作記録.md)

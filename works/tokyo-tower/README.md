@@ -3,6 +3,8 @@
 国や OpenStreetMap の公開データから東京タワー周辺（半径約800m）を Blender で組み立て、
 何もない画面から夜景になるまでを1本の縦動画（1080×1920、24fps）にするプロジェクト。Blender × Claude で制作。
 
+<img src="docs/images/cover.jpg" alt="Tokyo Tower の表紙。左が制作画面、右が完成" width="320">
+
 ![動画の流れ](docs/images/reel_flow.jpg)
 
 | 読みたいこと | 場所 |
