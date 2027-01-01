@@ -2,3 +2,9 @@ scripts/assets/
 scripts/out/
 scripts/jp.ttf
 __pycache__/
+scripts/fonts/
+scripts/final_v/
+scripts/mk/*/
+*.mp4
+*.wav
+*.mp3

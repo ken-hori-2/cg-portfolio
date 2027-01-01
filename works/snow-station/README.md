@@ -32,11 +32,34 @@ python3 grade.py out/B.png out/B_graded.png
 JFONT=$PWD/jp.ttf python anim.py out/frames 540 960 10 0 288 1
 python3 assemble.py out/frames out/snow_station.mp4 1 1080 1920   # 間隔 幅 高さ（要 ffmpeg）
 
-# 音（汽笛・排気・継ぎ目・蒸気・風を numpy で合成。素材音源なし。タイミングは列車の位置の式から計算）
-python3 sound.py out/sound.wav 1.25
-ffmpeg -i out/snow_station.mp4 -i out/sound.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k out/snow_station_sound.mp4
+# 音。REAL に CC0 の録音を置いたフォルダ（470646.mp3 578759.mp3 870876.mp3）を渡す。省くと全部を合成した版になる
+REAL=$PWD/assets/sound python3 sound.py out/sound.wav 1.15
+ffmpeg -i out/snow_station.mp4 -i out/sound.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k out/snow_station_sound.mp4
+```
+
+## 制作過程リール（約34秒）
+
+完成 → 巻き戻し → 駅 → 機関車 → 質感 → 照明 → 完成。体裁は [tokyo-tower](../tokyo-tower/README.md) にそろえた。
+
+![制作過程の流れ](docs/images/making_flow.jpg)
+
+`fonts/` に BebasNeue-Regular.ttf / Montserrat.ttf / JetBrainsMono.ttf / ZenKakuGothicNew-Regular.ttf（Google Fonts）と、[Blender公式ロゴ](https://download.blender.org/branding/)の透明な白版 `blender_logo.png` を置く。完成動画の連番は `final_v/` を参照する。
+
+```bash
+export EKI_ANIM=1 JFONT=$PWD/jp.ttf
+python mk/make.py mk/d1 720 1280 6 D 84 85 1       # 駅の視点の色分け
+python mk/make.py mk/c2 540 960 10 C               # 質感・月明かり・灯り・前照灯の4枚
+python mk/make.py mk/d1 720 1280 6 D 140 190 1     # 線路脇
+python mk/make.py mk/d1 720 1280 6 B 0 156 1       # 機関車の組み立て
+python mk/make.py mk/d1 720 1280 6 A 0 180 1       # 駅の組み立て（全部で約70分）
+python3 mk/reel.py out/making.mp4                  # 字幕とロゴ（--still=秒,秒 で一覧画像）
+REAL=$PWD/assets/sound python3 mk/reel_sound.py out/making.wav
 ```
 
 ## 出典
 
 素材: [Poly Haven](https://polyhaven.com)（CC0） / 書体: Zen Maru Gothic（SIL OFL 1.1）。駅舎・機関車・信号機・地形は自作の形状。
+
+録音（すべて CC0、Freesound）: [470646](https://freesound.org/s/470646/) ralph.whitehead（排気） / [578759](https://freesound.org/s/578759/) Stek59（走行音） / [870876](https://freesound.org/s/870876/) CHallSmith（汽笛）。継ぎ目の音・地鳴り・風は numpy の合成。音源ファイルはリポジトリに入れていない。
+
+制作過程の映像は、制作手順を再現したもの。画面収録ではない。
