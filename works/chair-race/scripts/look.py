@@ -63,13 +63,13 @@ def cloth(m,base,acc):
     chest=M('MULTIPLY',g.rng(z,1.0,1.002),g.rng(y,.03,.025)); torso=g.rng(ax,.205,.20); belt=M('MULTIPLY',ab(ax,.115,.024),M('MULTIPLY',g.rng(z,.99,.992),torso)); waist=M('MULTIPLY',ab(z,1.02,.022),torso)
     # 腕: 肩(.165,1.39)→手首(.405,.915) にそった長さ
     t=M('DIVIDE',M('ADD',M('MULTIPLY',M('SUBTRACT',ax,.165),.24),M('MULTIPLY',M('SUBTRACT',1.39,z),.475)),.2832); arm=g.rng(ax,.20,.215); armb=M('MULTIPLY',arm,M('ADD',ab(t,.33,.045),ab(t,.43,.010),cl=True)); leg=M('MULTIPLY',g.rng(z,.86,.855),M('ADD',ab(z,.62,.05),ab(z,.52,.010),cl=True)); acm=M('MAXIMUM',belt,M('MAXIMUM',M('MULTIPLY',armb,1.),leg))
-    zip_=M('MULTIPLY',ab(ax,.0,.0045),M('MULTIPLY',chest,g.rng(z,1.5,1.49))); cuff=M('MULTIPLY',arm,ab(t,.90,.022)); glv=M('MULTIPLY',arm,g.rng(t,.86,.862)); sole=g.rng(z,.022,.020); boot=g.rng(z,.20,.198); dark=M('MAXIMUM',M('MAXIMUM',zip_,M('MAXIMUM',glv,boot)),waist)
+    zip_=M('MULTIPLY',ab(ax,.0,.0045),M('MULTIPLY',chest,g.rng(z,1.5,1.49))); cuff=M('MULTIPLY',arm,ab(t,.90,.022)); glv=M('MULTIPLY',arm,g.rng(t,.86,.862)); sole=g.rng(z,.024,.0235); lace=M('MULTIPLY',M('MAXIMUM',ab(z,.125,.008),ab(z,.165,.008)),1.); boot=g.rng(z,.20,.198); dark=M('MAXIMUM',M('MAXIMUM',zip_,M('MAXIMUM',glv,boot)),waist)
     seam=0.
     for s in(ab(ax,.0885,.0018,.001),ab(ax,.1415,.0018,.001)): seam=M('MAXIMUM',seam,M('MULTIPLY',s,M('MULTIPLY',g.rng(z,.99,.992),torso)))
     for s in(ab(t,.02,.0018,.001),ab(t,.278,.0015,.001),ab(t,.455,.0015,.001)): seam=M('MAXIMUM',seam,M('MULTIPLY',s,arm))
     for s in(ab(z,.56,.0015,.001),ab(z,.685,.0015,.001),ab(z,.94,.0015,.001)): seam=M('MAXIMUM',seam,s)
     for s in(ab(y,.02,.0016,.001),): seam=M('MAXIMUM',seam,M('MULTIPLY',s,g.rng(z,1.3,1.29)))
-    st=M('MULTIPLY',seam,g.rng(M('SINE',M('MULTIPLY',M('ADD',M('ADD',z,y),ax),1100.)),-.2,.2)); dirt=g.rng(g.noise(p,7.,6,.65),.52,.78); c=g.mix(acm,base,acc); c=g.mix(dark,c,(.025,.026,.03)); c=g.mix(sole,c,(.55,.54,.51)); c=g.mix(M('MULTIPLY',arm,ab(t,.885,.008)),c,acc); c=g.mix(M('MULTIPLY',st,.55),c,(.10,.10,.10)); c=g.mix(M('MULTIPLY',dirt,.16),c,(.30,.26,.21))
+    st=M('MULTIPLY',seam,g.rng(M('SINE',M('MULTIPLY',M('ADD',M('ADD',z,y),ax),1100.)),-.2,.2)); dirt=g.rng(g.noise(p,7.,6,.65),.52,.78); c=g.mix(acm,base,acc); c=g.mix(dark,c,(.025,.026,.03)); c=g.mix(sole,c,(.62,.60,.56)); c=g.mix(lace,c,acc); c=g.mix(M('MULTIPLY',arm,ab(t,.885,.008)),c,acc); c=g.mix(M('MULTIPLY',st,.55),c,(.10,.10,.10)); c=g.mix(M('MULTIPLY',dirt,.16),c,(.30,.26,.21))
     wv=M('MULTIPLY',M('SINE',M('MULTIPLY',M('ADD',ax,z),2600.)),M('SINE',M('MULTIPLY',M('SUBTRACT',ax,M('ADD',z,y)),2600.))); g.set(Base_Color=c,Roughness=g.mix(boot,(.82,.82,.82),(.42,.42,.42)),Sheen_Weight=.25,Sheen_Roughness=.45,Specular_IOR_Level=.25)
     b=g.bump(wv,.22,.0006); b=g.bump(M('SUBTRACT',1.,seam),.9,.0035,b); b=g.bump(g.noise(p,34.,4,.5,(1,1,.55)),.35,.006,b); g.l(b,g.b.inputs['Normal'])
 def drape(par,cache,grow=.085,frames=34):
@@ -134,7 +134,7 @@ def apply(N,T,CA):
         for o in D[0].children_recursive:
             if o.type=='MESH' and 'rc' in o.data.attributes:
                 for f in o.data.polygons:
-                    if f.material_index==2: f.material_index=0      # 帯は布の絵で描く
+                    if f.material_index==2 or f.center.z<.3: f.material_index=0      # 帯と靴は布の絵で描く
     w=bpy.context.scene.world.node_tree; e=next(n for n in w.nodes if n.type=='TEX_ENVIRONMENT'); big=AS+'/hdri/zwartkops_straight_sunset_8k.hdr'; e.image=bpy.data.images.load(big) if os.path.exists(big) and not os.environ.get('SMALL') else e.image
     w.nodes['Background'].inputs[1].default_value=.8
     az,el=math.radians(-36.1),math.radians(float(os.environ.get('SUNEL','7'))); d=Vector((math.cos(az)*math.cos(el),math.sin(az)*math.cos(el),math.sin(el))); l=bpy.data.lights.new('sun','SUN'); l.energy=float(os.environ.get('SUN','16')); l.angle=math.radians(.8); l.color=(1,.56,.27); s=bpy.data.objects.new('sun',l); bpy.context.scene.collection.objects.link(s); s.rotation_euler=d.to_track_quat('Z','Y').to_euler()

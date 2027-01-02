@@ -51,7 +51,9 @@ def suit_up(path,suit,glove,helmet,visor,accent,p):
         for i in ix:
             c=me.vertices[i].co; near=Q[np.abs(Q[:,1]-c.y)<.02]; o_=Vector(((near[:,0].min()+near[:,0].max())/2,min(max(c.y,ym),yM),.035)); d=c-o_; h=tr.ray_cast(o_,d.normalized()) if d.length>1e-4 else (None,); k=min(max((.125-c.z)/.04,0),1)
             if h[0]: me.vertices[i].co=c.lerp(h[0]+d.normalized()*.004,k)
-    b=bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b,geom=[v for v in b.verts if v.co.z>1.575],context='VERTS'); b.to_mesh(me); b.free()      # 顔はヘルメットの中で見えない。残すと、のけぞった時にバイザーを突き抜ける
+    bm=bmesh.new(); bm.from_mesh(me); fv=[v for v in bm.verts if v.co.z<.11]; [bmesh.ops.smooth_vert(bm,verts=fv,factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True) for _ in range(14)]
+    for v in fv: v.co.z=max(v.co.z,.004) if v.co.z>.012 else .004      # 靴底を平らに
+    bm.to_mesh(me); bm.free(); b=bmesh.new(); b.from_mesh(me); bmesh.ops.delete(b,geom=[v for v in b.verts if v.co.z>1.575],context='VERTS'); b.to_mesh(me); b.free()      # 顔はヘルメットの中で見えない。残すと、のけぞった時にバイザーを突き抜ける
     for f in me.polygons:
         c=f.center; a=abs(c.x); f.material_index=1 if a>.405 or c.z<.14 else 2 if (.10<a<.135 and c.z>1.0 and a<.2) else 0
     r=rig(o); head=pose(r,**p); par=bpy.data.objects.new('driver',None); bpy.context.scene.collection.objects.link(par); r.parent=par

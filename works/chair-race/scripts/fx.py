@@ -13,7 +13,7 @@ def init(n=90):
     global SP
     me=bpy.data.meshes.new('puff'); me.from_pydata([(-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)],[],[(0,1,2,3)]); me.materials.append(puffmat())
     for i in range(n): o=bpy.data.objects.new(f'puff{i:03d}',me); bpy.context.scene.collection.objects.link(o); o.visible_shadow=False; o.visible_diffuse=False; o.hide_render=True; POOL.append(o)
-    SP=bpy.data.objects.new('sparks',bpy.data.meshes.new('sparks')); bpy.context.scene.collection.objects.link(SP); SP.visible_shadow=False; bpy.context.scene.cycles.transparent_max_bounces=40
+    SP=bpy.data.objects.new('sparks',bpy.data.meshes.new('sparks')); bpy.context.scene.collection.objects.link(SP); SP.visible_shadow=False; SP.visible_diffuse=False; bpy.context.scene.cycles.transparent_max_bounces=40
 def puffs(items,cam):
     """items=[(位置, 大きさ, 濃さ, 色)]。カメラの方を向いた板に描く。濃さの大きい順に使う"""
     items=sorted((i for i in items if i[2]>.012 and (Vector(i[0])-cam).length>.25),key=lambda i:-i[2]*i[1])[:len(POOL)]

@@ -99,5 +99,5 @@ for f in range(F0,F1,ST):
         if o.animation_data:
             for fc in curves(o):
                 for kp in fc.keyframe_points: kp.interpolation='LINEAR'
-    if LOOK: S.view_settings.exposure={'wheel':-.85,'chase':-.1}.get(c,-.1); look.focus(cam,{'chair':3.6,'wheels':3.2,'wrap':3.,'halo':2.9,'visor':.62,'chase':3.9,'wheel':1.6,'onboard':2.2,'pan':9.4,'drone':7.,'under':9.,'empty':4.3}[c],{'chair':2.4,'empty':2.4,'visor':4.,'onboard':5.6,'under':4.}.get(c,2.8))
-    S.render.motion_blur_shutter=.32 if c=='under' else .5; S.frame_set(1); S.render.filepath=out; bpy.ops.render.render(write_still=True); print('FRAME',f,c,f'{time.time()-tt:.1f}s',flush=True)
+    if LOOK: S.view_settings.exposure={'wheel':-.95,'chase':-.1}.get(c,-.1); look.focus(cam,{'chair':3.6,'wheels':3.2,'wrap':3.,'halo':2.9,'visor':.62,'chase':3.9,'wheel':1.6,'onboard':2.2,'pan':9.4,'drone':7.,'under':9.,'empty':4.3}[c],{'chair':2.4,'empty':2.4,'visor':4.,'onboard':5.6,'under':4.}.get(c,2.8))
+    S.render.motion_blur_shutter=.18 if c=='under' else .5; S.frame_set(1); S.render.filepath=out; bpy.ops.render.render(write_still=True); print('FRAME',f,c,f'{time.time()-tt:.1f}s',flush=True)

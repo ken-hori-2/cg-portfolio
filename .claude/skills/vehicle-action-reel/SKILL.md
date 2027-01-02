@@ -19,7 +19,7 @@ description: 車・バイク・飛行機など速く走る乗り物の、迫力�
 
 1. **企画を一文にする。** cg-reel-planning の関門に通す。「速い」だけでは送る理由にならないので、異常を1つ入れる（例: コースの真ん中に、椅子に座った人だけ）。
 2. **権利を確かめる。** 実在の車種・チーム・スポンサー・大会名・コース名を使わない。形は自作し、寸法だけ公表値を目安にする。似た演出の有名作も調べて差を作る → [references/assembly.md](references/assembly.md)
-3. **車を部品ごとに作る** → [references/vehicle.md](references/vehicle.md)。最初から部品を分けておくと、組み上がりにも制作過程版にも使える。
+3. **車と場所の素材を選ぶ** → [references/photoreal.md](references/photoreal.md)。実写らしさが要るなら、既存の高精細モデルと実写の全天写真を使う。自作は絵コンテまで（[references/vehicle.md](references/vehicle.md)）。最初から部品を分けておくと、組み上がりにも制作過程版にも使える。
 4. **灰色の模型で全カットを描く** → [references/shots.md](references/shots.md)。270×480・8サンプルなら1コマ1〜2秒。12枚を1枚に並べて見せる。
 5. **速さを計算する。** `python3 scripts/speed_check.py 時速 [fps] [タイヤ直径m]`。1コマで何m進むか、車輪が何回転するか、止まって見える模様の間隔が出る。
 6. **依頼者に絵コンテを見せて決めてもらう。** 承認の前に、作り込みも本番描画もしない。
