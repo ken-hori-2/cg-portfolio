@@ -27,7 +27,7 @@ def rv(c,i,k):   # ライバルの、主役から見た位置(x,y)。kはカッ�
 def camera(f):
     c=cutof(f); a,b=CUT[c]; k=(f-a)/(b-a); e=sm(k); y=herox(f); L=lambda p,q,e=e:Vector(tuple(lin(i,j,e) for i,j in zip(p,q)))
     if c=='chair': r=(L((.45,4.5,.42),(.43,3.8,.42),k),Vector((0,0,.66)),44,0)
-    elif c=='wheels': r=(L((1.75,3.3,.24),(2.55,2.0,.62)),L((-.1,-.1,.60),(.05,.05,.58)),lin(25,24,e),lin(-9,-4,e))
+    elif c=='wheels': r=(L((1.75,3.3,.24),(.62,3.5,.80)),L((-.1,-.1,.60),(0,.05,.56)),lin(25,24,e),lin(-9,-4,e))
     elif c=='wrap': g=lin(-.35,-1.05,e); r=(Vector((3.9*math.sin(g),3.9*math.cos(g)-.2,lin(1.0,1.8,e))),Vector((0,.05,.5)),25,lin(10,3,e))
     elif c=='halo': r=(L((0,3.3,2.0),(0,2.6,2.75)),Vector((0,-.2,.70)),26,0)
     elif c=='visor': q=max(f-LAUNCH,0); r=(L((.16,.42,.83),(.10,.34,.85),k)+Vector((0,y+.004*q,0)),Vector((0,y-.33,.80)),lin(25,21,sm(q/8)),-5)
