@@ -12,6 +12,7 @@ def load(p):
     g=lambda c:next(v for n,v in ch.items() if n.endswith('Combined.'+c)); return np.stack([g(c) for c in 'RGB'],-1).astype(np.float32),ch
 a,ca=load(sys.argv[1]); b,_=load(sys.argv[2]); out=os.path.abspath(sys.argv[3]); o=[float(x) for x in sys.argv[4:]]; gain,ex,sat=(o+[1,1,1][len(o):])[:3]
 m=next(v for n,v in ca.items() if 'WATER' in n).astype(np.float32); m=m[...,0] if m.ndim==3 else m
+m=np.clip((grade.blur(np.clip(m,0,1)[...,None],.7*m.shape[0]/1280)[...,0]-.22)/.78,0,1)   # 範囲の縁はサンプルが少なくギザつくので、ならして半画素ほど内側へ寄せる
 l=(b@np.array([.2126,.7152,.0722],np.float32))[...,None]; b=np.maximum(l+(b-l)*sat,0)
 c=a+b*np.clip(m,0,1)[...,None]*gain; h,w,_=c.shape
 S=bpy.context.scene; S.view_settings.view_transform='AgX'; S.view_settings.look='AgX - Medium High Contrast'; S.view_settings.exposure=ex; S.render.image_settings.file_format='PNG'
