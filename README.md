@@ -26,7 +26,11 @@ Blender で制作した 3D CG 作品をまとめたリポジトリです。
 
 [作り方とスクリプト](works/tokyo-tower/README.md) ・ [制作記録](works/tokyo-tower/docs/制作記録.md)
 
-### [水面の中だけ、春](works/torii-mirror/README.md)（試作中）
+### [椅子からレースへ](works/chair-race/README.md)（絵コンテ）
+
+誰もいないコースの真ん中で椅子に座る人の周りに、レースカーが組み上がり、そのまま走り出す縦動画。
+
+### [水面の中だけ、春](works/torii-mirror/README.md)
 
 雪の夜の鳥居。池に映る世界だけ、桜が咲いている。
 

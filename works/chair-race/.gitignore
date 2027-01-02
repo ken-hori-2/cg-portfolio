@@ -1,0 +1,6 @@
+scripts/out/
+*.exr
+*.png
+__pycache__/
+*.zip
+assets/

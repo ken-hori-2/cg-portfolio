@@ -1,0 +1,60 @@
+"""座った人(レーシングスーツとヘルメット)を作る。顔は見せないので、表情や髪の手戻りがない
+体: Blender公式 Human Base Meshes (CC0)。骨は関節の位置から自動で作り、姿勢は「ひざ・手首の行き先」で決める
+前は +Y、右は +X、上は +Z。原点は腰の真下の床"""
+import bpy,math,numpy as np
+from mathutils import Vector,Matrix
+J={'hip':(.085,0,.905),'knee':(.115,-.005,.495),'ankle':(.135,.03,.085),'toe':(.16,-.13,.02),'shoulder':(.165,.015,1.39),'elbow':(.30,.03,1.135),'wrist':(.405,-.02,.915),'hand':(.45,-.05,.80)}
+SP=[(0,.0,.93),(0,0,1.13),(0,.02,1.41),(0,-.005,1.49),(0,-.01,1.72)]   # 腰 胸 首の付け根 頭
+def body(path,mat):
+    with bpy.data.libraries.load(path) as (a,b): b.objects=['GEO-body_male_realistic']
+    o=b.objects[0]; bpy.context.scene.collection.objects.link(o); o.modifiers.clear(); o.location=(0,0,0); o.data.materials.clear(); o.data.materials.append(mat); o.data.shade_smooth(); return o
+def rig(o):
+    bpy.ops.object.select_all(action='DESELECT'); ar=bpy.data.armatures.new('rig'); r=bpy.data.objects.new('rig',ar); bpy.context.scene.collection.objects.link(r)
+    bpy.context.view_layer.objects.active=r; r.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); E=ar.edit_bones
+    def bone(n,h,t,p=None): b=E.new(n); b.head=h; b.tail=t; b.parent=E.get(p) if p else None; b.use_connect=False
+    for n,i,p in(('pelvis',0,None),('chest',1,'pelvis'),('neck',2,'chest'),('head',3,'neck')): bone(n,SP[i],SP[i+1],p)
+    for s,g in(('L',1),('R',-1)):      # L=+X側
+        q={k:(v[0]*g,v[1],v[2]) for k,v in J.items()}
+        bone('thigh'+s,q['hip'],q['knee'],'pelvis'); bone('shin'+s,q['knee'],q['ankle'],'thigh'+s); bone('foot'+s,q['ankle'],q['toe'],'shin'+s)
+        bone('arm'+s,q['shoulder'],q['elbow'],'chest'); bone('fore'+s,q['elbow'],q['wrist'],'arm'+s); bone('hand'+s,q['wrist'],q['hand'],'fore'+s)
+    bpy.ops.object.mode_set(mode='OBJECT'); o.select_set(True); bpy.context.view_layer.objects.active=r; bpy.ops.object.parent_set(type='ARMATURE_AUTO'); return r
+def ik(a,b,c,target,pole):
+    """2本の骨(長さ a,b)で、根元cから行き先へ。曲がる向きはpole"""
+    d=target-c; L=min(d.length,(a+b)*.999); u=d.normalized(); x=(a*a-b*b+L*L)/(2*L); h=math.sqrt(max(a*a-x*x,0)); p=(pole-u*pole.dot(u)).normalized(); return c+u*x+p*h, c+u*L
+def pose(r,lean,hipz,knees,feet,hands,look=0.,hipy=0.,twist=.0):
+    """lean=上体を後ろへ倒す角度(度)。knees=足首の行き先(左右対称の x,y,z)、hands=手首の行き先。モデルは-Y向きなので最後に180度回す"""
+    bpy.context.view_layer.update(); P=r.pose.bones
+    def aim(n,head,tail,roll=None):
+        b=P[n]; rest=b.bone.matrix_local; y0=(b.bone.tail_local-b.bone.head_local).normalized(); q=y0.rotation_difference((Vector(tail)-Vector(head)).normalized()); m=(q.to_matrix()@rest.to_3x3()).to_4x4(); m.translation=Vector(head); b.matrix=m; bpy.context.view_layer.update()
+    a=math.radians(lean); R=Matrix.Rotation(-a,3,'X'); hip=Vector((0,-hipy,hipz)); off=Vector((0,0,.93)); S=lambda v:hip+R@(Vector(v)-off)        # 腰を軸に上体を倒す
+    for i,n in enumerate(('pelvis','chest','neck')): aim(n,S(SP[i]),S(SP[i+1]))
+    h=S(SP[3]); aim('head',h,h+Matrix.Rotation(-a*.25+look,3,'X')@Vector((0,0,.2)))
+    for s,g in(('L',1),('R',-1)):
+        q={k:Vector((v[0]*g,v[1],v[2])) for k,v in J.items()}; mir=lambda v:Vector((v[0]*g,-v[1],v[2]))
+        H=S(q['hip']); K,A=ik((q['knee']-q['hip']).length,(q['ankle']-q['knee']).length,H,mir(knees),Vector((g*.10,-.3,1))); aim('thigh'+s,H,K); aim('shin'+s,K,A); aim('foot'+s,A,A+mir(feet))
+        C=S(q['shoulder']); E,W=ik((q['elbow']-q['shoulder']).length,(q['wrist']-q['elbow']).length,C,mir(hands),Vector((g*.7,.2,-1))); aim('arm'+s,C,E); aim('fore'+s,E,W); aim('hand'+s,W,W+(W-E).normalized()*.1+Vector((-g*.03,0,-.02)))
+    r.rotation_euler=(0,0,math.pi); bpy.context.view_layer.update(); return r.matrix_world@S(SP[3])
+CHAIR=dict(lean=4,hipz=.53,knees=(.15,.46,.085),feet=(.03,.16,-.05),hands=(.13,.36,.63))      # ふつうの椅子。手はひざの上
+DRIVE=dict(lean=38,hipz=.24,knees=(.10,.88,.24),feet=(.01,.06,.14),hands=(.15,.44,.60),look=.25)   # 寝かせた運転姿勢
+def suit_up(path,suit,glove,helmet,visor,accent,p):
+    """スーツ(体を滑らかにして少し膨らませる)・手袋・靴・ヘルメット。返り値: 動かすための親"""
+    o=body(path,suit); me=o.data
+    for m in(glove,): me.materials.append(m)
+    me.materials.append(accent); n=len(me.vertices); co=np.empty(n*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); E=np.empty(len(me.edges)*2,np.int32); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2)
+    keep=((np.abs(co[:,0])>.40)|(co[:,2]<.12))[:,None]; deg=np.bincount(E.ravel(),minlength=n)[:,None]
+    for _ in range(28):
+        s=np.zeros_like(co); np.add.at(s,E[:,0],co[E[:,1]]); np.add.at(s,E[:,1],co[E[:,0]]); co=np.where(keep,co,co*.45+s/np.maximum(deg,1)*.55)
+    me.vertices.foreach_set('co',co.ravel()); me.update(); nr=np.empty(n*3,np.float32); me.vertex_normals.foreach_get('vector',nr); co+=nr.reshape(-1,3)*np.where(keep,.006,.020); me.vertices.foreach_set('co',co.ravel()); me.update()
+    for f in me.polygons:
+        c=f.center; a=abs(c.x); f.material_index=1 if a>.405 or c.z<.14 else 2 if (.10<a<.135 and c.z>1.0 and a<.2) else 0
+    r=rig(o); head=pose(r,**p); par=bpy.data.objects.new('driver',None); bpy.context.scene.collection.objects.link(par); r.parent=par
+    import car; L=[]; c=Vector((0,0,0)); H=bpy.data.objects.new('helm',None); bpy.context.scene.collection.objects.link(H); H.parent=par; H.location=head+Vector((0,.015,.105)); H.rotation_euler=(0,0,0)
+    def shell(n,ma,rr,a0,a1,b0,b1):    # 前に開口のある卵形。aは高さ方向、bは左右
+        v=[];f=[];na,nb=22,40
+        for a in np.linspace(a0,a1,na):
+            for b in np.linspace(b0,b1,nb): y=math.cos(a)*math.cos(b); v.append((rr*.128*math.cos(a)*math.sin(b),rr*(.158*y+(.022*y*(a<0)*min(1,-a*2) if y>0 else 0)),rr*.145*math.sin(a)))
+        for i in range(na-1):
+            for j in range(nb-1): f.append((i*nb+j,i*nb+j+1,(i+1)*nb+j+1,(i+1)*nb+j))
+        q=car.obj(n,v,f,ma,solid=.006); q.parent=H; return q
+    pi=math.pi; shell('hs1',helmet,1,.38,pi/2,-pi,pi); shell('hs2',helmet,1,-1.15,-.12,-pi,pi); shell('hs3',helmet,1,-.13,.39,1.25,2*pi-1.25); shell('stripe',accent,1.012,.62,.80,-pi,pi); vs=shell('visor',visor,1.01,-.16,.42,-1.3,1.3)
+    return par,H,vs

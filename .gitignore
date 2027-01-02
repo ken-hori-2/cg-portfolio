@@ -46,6 +46,14 @@
 !/works/torii-mirror/docs/
 !/works/torii-mirror/scripts/
 
+# 椅子からレースへ（スクリプトと文書だけ）
+!/works/chair-race/
+/works/chair-race/*
+!/works/chair-race/.gitignore
+!/works/chair-race/README.md
+!/works/chair-race/docs/
+!/works/chair-race/scripts/
+
 # どこにあっても入れない
 .DS_Store
 __pycache__/
