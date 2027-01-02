@@ -92,16 +92,26 @@ old=[l for l in wt.links if l.to_socket.name=='Normal' and l.to_node.type in('FR
 for q in [l.to_socket for l in old]: _l(bp.outputs[0],q)
 DROPS=((2.0,RIP),(7.85,RIP2))      # 雪(水面の中では花びら)が水面に着く時刻(秒)と場所。2粒目の波紋は assemble.py が画面全体へ広げ、冒頭へ戻す
 # ---------- 落ちてくる1粒。現実では雪、反射の中では花びら。水面で出会う ----------
-def lit(name,col,power):
+def lit(name,col,power,grad=None):
     def f(N,L):
-        d=N('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(*col,1); e=N('ShaderNodeEmission'); e.inputs[0].default_value=(*col,1); e.inputs[1].default_value=power; a=N('ShaderNodeAddShader'); L(d.outputs[0],a.inputs[0]); L(e.outputs[0],a.inputs[1]); return a.outputs[0]
+        if grad: g=N('ShaderNodeAttribute'); g.attribute_name='len'; r=N('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=(*grad[0],1); r.color_ramp.elements[1].color=(*grad[1],1); L(g.outputs['Fac'],r.inputs[0])
+        d=N('ShaderNodeBsdfDiffuse'); d.inputs[0].default_value=(*col,1); e=N('ShaderNodeEmission'); e.inputs[0].default_value=(*col,1); e.inputs[1].default_value=power; a=N('ShaderNodeAddShader'); L(d.outputs[0],a.inputs[0]); L(e.outputs[0],a.inputs[1])
+        if grad: L(r.outputs[0],d.inputs[0]); L(r.outputs[0],e.inputs[0])
+        return a.outputs[0]
     return G['material'](name,f)
 if G['WIN']:
-    q0=np.random.default_rng(8); v0,f0=G['ico'](2); V,F=[],[]                 # 小さな粒が寄り集まった雪片。1つの球だと玉に見える
-    for c in q0.normal(0,1,(26,3))*np.array([.011,.007,.010]): F.append(f0+len(V)*len(v0)); V.append(v0*q0.uniform(.003,.0075)*q0.uniform(.6,1.3,3)+c)
-    one=G['mesh']('one',np.concatenate(V),np.concatenate(F),lit('one_snow',(.86,.93,1),.5))
+    q0=np.random.default_rng(8); v0,f0=G['ico'](1); V,F=[],[]                 # 細い結晶が絡まった雪片。丸い粒を寄せるとポップコーンに見える
+    hub=q0.normal(0,1,(7,3))*np.array([.009,.006,.008])
+    for c in range(260):
+        rot=np.linalg.qr(q0.normal(0,1,(3,3)))[0]; F.append(f0+len(V)*len(v0)); V.append((v0*np.array([.0011,.0011,.0046])*q0.uniform(.6,1.5))@rot+hub[c%7]*q0.uniform(.5,1.1)+q0.normal(0,.0042,3))
+    one=G['mesh']('one',np.concatenate(V),np.concatenate(F),lit('one_snow',(.80,.90,1),.13))
 elif SEASON=='spring':
-    P=np.array([(0,0,0),(-.36,.45,.10),(-.30,.90,.20),(0,.78,.12),(.30,.90,.20),(.36,.45,.10)]); one=G['mesh']('one',(P-[0,.45,.1])*.075,[(0,1,2),(0,2,3),(0,3,4),(0,4,5)],lit('one_petal',(1,.62,.74),1.1),False)
+    nu,nv=22,15; U,VV=np.meshgrid(np.linspace(0,1,nu),np.linspace(-1,1,nv),indexing='ij')   # なめらかな輪郭、先の切れ込み、ゆるい反り
+    sm=lambda x:x*x*(3-2*x); wd=.05+.34*sm(np.clip(U/.62,0,1))-.13*np.clip((U-.62)/.38,0,1)**2; tip=.90+.10*np.exp(-((np.abs(VV)-.48)/.30)**2)-.17*np.exp(-(VV/.17)**2)-.10*np.abs(VV)**4
+    P=np.stack([VV*wd,U*(1+(tip-1)*U**4),.16*U**2+.30*wd*VV**2+.02*np.sin(5*U+3*VV)],-1).reshape(-1,3)
+    fa=[(a*nv+b,a*nv+b+1,(a+1)*nv+b+1,(a+1)*nv+b) for a in range(nu-1) for b in range(nv-1)]
+    one=G['mesh']('one',(P-[0,.5,.08])*.072,fa,lit('one_petal',(1,.62,.74),1.0,((1,.40,.56),(1,.80,.87))))
+    at=one.data.attributes.new('len','FLOAT','POINT'); at.data.foreach_set('value',(U*(1-.25*VV**2)).ravel().astype(np.float32))
 else: one=None
 def setframe(i):
     t=i/24; p=Vector((0,CAMY0+.11*t,CAMZ+.006*math.sin(2*math.pi*t/1.75))); cam.location=p
