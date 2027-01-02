@@ -36,7 +36,7 @@ def road():
     for ma,ps in zip(cr,pts): car.obj('crowd',[(x+a*.2,y+b*.2,z+c*.42) for x,y,z in ps for a,b,c in((0,-1,-1),(0,1,-1),(0,.8,.5),(0,-.8,.5))],[tuple(range(4*i,4*i+4)) for i in range(len(ps))],ma,False)
     gt=mat('gantry',(.05,.05,.06),.4,.6); car.box('g1',(-9.6,62,3.2),(.4,.4,6.4),gt); car.box('g2',(9.6,62,3.2),(.4,.4,6.4),gt); car.box('g3',(0,62,6.3),(19.6,.5,1.1),gt)
     for i in range(5): car.box('lamp',(-2+i,61.7,6.3),(.5,.1,.5),mat('lampred',(1,.03,.02),.4,em=10.),.1)
-[car.box('rub',(x,200,.0025),(w_,1400,.001),mat('rub',(.022,.022,.023),.8),0) for x,w_ in((-1.15,.5),(.75,.42),(2.1,.2),(-2.7,.25),(3.6,.35),(-4.3,.3))]
+[car.box('rub',(x,200,.0025),(w_,1400,.001),mat('rub',(.03,.03,.031),.95),0) for x,w_ in((-1.15,.5),(.75,.42),(2.1,.2),(-2.7,.25),(3.6,.35),(-4.3,.3))]
 road(); SK=[car.box('skid',(sx*(.80+.03*k),4-k*0,.006),(.26,9.4,.002),mat('skid',(.006,.006,.006),.95),0,(0,0,sx*.006*k)) for sx in(-1,1) for k in(0,)]
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; e=w.node_tree.nodes.new('ShaderNodeTexEnvironment'); e.image=bpy.data.images.load(AS+'/hdri/zwartkops_straight_sunset.hdr'); w.node_tree.links.new(e.outputs[0],w.node_tree.nodes['Background'].inputs[0])
 # ---- 主役の車、運転する人(椅子版・運転版)、椅子、ライバル

@@ -41,7 +41,7 @@ def suit_up(path,suit,glove,helmet,visor,accent,p):
     o=body(path,suit); me=o.data
     for m in(glove,): me.materials.append(m)
     me.materials.append(accent); n=len(me.vertices); co=np.empty(n*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3); E=np.empty(len(me.edges)*2,np.int32); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2)
-    keep=((np.abs(co[:,0])>.40)|(co[:,2]<.12))[:,None]; deg=np.bincount(E.ravel(),minlength=n)[:,None]
+    keep=(np.abs(co[:,0])>.40)[:,None]; deg=np.bincount(E.ravel(),minlength=n)[:,None]
     for _ in range(28):
         s=np.zeros_like(co); np.add.at(s,E[:,0],co[E[:,1]]); np.add.at(s,E[:,1],co[E[:,0]]); co=np.where(keep,co,co*.45+s/np.maximum(deg,1)*.55)
     me.vertices.foreach_set('co',co.ravel()); me.update(); nr=np.empty(n*3,np.float32); me.vertex_normals.foreach_get('vector',nr); co+=nr.reshape(-1,3)*np.where(keep,.006,.020); me.vertices.foreach_set('co',co.ravel()); me.update()
