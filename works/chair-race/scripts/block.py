@@ -20,7 +20,7 @@ def road():
     for y in range(-120,300):
         for s in(-1,1): v[y%2].append((s*6.85,y+.5))
     for k,ma in((0,rd),(1,wh)): car.obj('curb',[(x+a*.55,y+b*.5,.01+(.05 if a*x>0 else 0)) for x,y in v[k] for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],[tuple(range(4*i,4*i+4)) for i in range(len(v[k]))],ma,False)
-    for y in range(0,8):      # スタートの格子
+    for y in range(0,0 if os.environ.get('LOOK') else 8):      # スタートの格子(本番は路面の絵に描く)
         for s in(-1,1): q('grid',s*2.6-1.2,s*2.6+1.2,y*16+(8 if s>0 else 0),y*16+(8 if s>0 else 0)+.14,.005,wh)
     wl=mat('wall',(.55,.55,.54),.8); pc=[mat(f'panel{i}',c,.5) for i,c in enumerate(((.75,.06,.03),(.9,.9,.88),(.03,.12,.35),(.9,.55,.04)))]; po=mat('post',(.3,.3,.32),.4,.8)
     for s in(-1,1): 

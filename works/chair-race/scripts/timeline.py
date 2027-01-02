@@ -2,7 +2,7 @@
 FPS,N=24,336
 CUT=dict(chair=(0,30),wheels=(30,68),wrap=(68,112),halo=(112,140),visor=(140,166),chase=(166,190),wheel=(190,208),onboard=(208,232),pan=(232,250),drone=(250,276),under=(276,296),empty=(296,336))
 A0,A1,DUR=14,136,22          # 組み上がりの始まり・終わり、部品1つが来るのにかかるコマ
-LAUNCH=158                   # 走り出すコマ
+LAUNCH=153                   # 走り出すコマ
 V=80.                        # 走っている時の速さ m/s
 import math
 def t0(u): return A0+u*(A1-DUR-A0)/.80      # FLYの順番(0〜.80) → 動き出すコマ
