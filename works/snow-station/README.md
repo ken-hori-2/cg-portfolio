@@ -58,6 +58,7 @@ TS=3/2 python mk/make.py mk/d1 720 1280 6 B 0 96 1       # 機関車の組み立
 TS=4/3 python mk/make.py mk/d1 720 1280 6 A 0 144 1       # 駅の組み立て（全部で約55分）。TS は早回しの倍率
 python3 mk/reel.py out/making.mp4                  # 字幕とロゴ（--still=秒,秒 で一覧画像）
 REAL=$PWD/assets/sound python3 mk/reel_sound.py out/making.wav   # 効果音+BGM
+python3 mk/cover.py out/cover.jpg                  # 表紙（左=制作画面、右=完成）
 ```
 
 ## 出典
