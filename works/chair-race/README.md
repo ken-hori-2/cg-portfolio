@@ -39,3 +39,19 @@ python block.py assets assets/body.blend out 540 960 12            # 全12カッ
 
 環境写真・路面・椅子: [Poly Haven](https://polyhaven.com)（CC0） / 人体: [Blender Human Base Meshes](https://www.blender.org/download/demo-files/)（CC0）。
 車とコースは自作の架空の形で、実在の車種・チーム・大会とは関係ない。Blender × Claude で制作。
+
+## 実写の舞台への切り替え（v003から）
+
+「まだリアルっぽくない」という評価を受け、自作のF1風の車とコースをやめ、既存の高精細モデルと実写の全天写真に替えた。
+`scripts/stage.py` が舞台と車、`scripts/real.py` が静止画。理由と手順は `.claude/skills/vehicle-action-reel/references/photoreal.md`。
+
+### 投稿に必要な表示
+
+- 車: "Car Concept" by Eric Chadwick / Darmstadt Graphics Group GmbH, CC BY 4.0（塗装・ガラス・タイヤの材質を変更し、部品を分けて動かした。ロゴとナンバーは外した）
+- 背景と路面: Poly Haven「zwartkops_curve_sunset」（CC0、表示は任意）
+
+### 残っている粗
+
+- 車輪の寄りは、タイヤが路面から浮いて見え、ホイールの骨も消える。作り直す
+- スーツのひざ下のしわが細かすぎる
+- 走る車では、窓が暗く運転者が見えない
